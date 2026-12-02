@@ -52,7 +52,6 @@
     <button id="btnPlay">Играть</button>
     <button id="btnShop" class="alt">🛒 Магазин</button>
     <button id="btnInvite" class="alt hide">👥 Позвать друга: +50 🐟</button>
-    <button id="btnTourMenu" class="alt hide">🏆 Турнир чатов</button>
     <div class="sub" id="menuGift"></div>
   </div>
   <div id="over" class="ov hide">
@@ -61,7 +60,6 @@
     <div class="sub" id="ovPlace"></div>
     <div class="sub" id="ovBest"></div>
     <div class="sub" id="ovFish"></div>
-    <button id="btnTour" class="hide">🏆 В турнир</button>
     <button id="btnRevive" class="alt">▶ Продолжить</button>
     <button id="btnAgain">Заново</button>
     <button id="btnShare" class="alt hide">📣 Поделиться рекордом</button>
@@ -260,12 +258,11 @@ function makeFox(look, x, bot){
   return Object.assign({lane:0, x, jumping:false, t:0, floe:null, slide:0, alive:true, deadT:0,
     lastBank:0, best:0, ai:rnd(.5,1.2), isBot:bot, vx:0, steers:0, squash:0, jt:JT, boost:0, surf:false}, look);
 }
-let runStart = Date.now();
 function newGame(){
   lanes = new Map(); parts = []; toasts = [];
   player = makeFox(currentLook(), W/2, false);
   foxes = [player, ...RIVALS.map((r, k) => makeFox(r, [90, 300, 200][k], true))];
-  cam = -CAM_BACK; camX = W/2; fish = 0; fishLife = 0; lives = 1; topCheckpoint = 0; runStart = Date.now();
+  cam = -CAM_BACK; camX = W/2; fish = 0; fishLife = 0; lives = 1; topCheckpoint = 0;
   if (starter){ lives = MAX_LIVES; player.boost = BOOST_T; }   // стартовый набор
   bear = {pos:-5, x:W/2, wait:3, growlT:0};
   setTimeout(() => state === 'play' && toast('🐻 Медведь проснулся!', '#ff8a6b'), 2500);
@@ -536,7 +533,6 @@ function finish(){
   document.getElementById('btnRevive').textContent = TGA
     ? (cp > 0 ? '▶ С метки ' + cp : '▶ Продолжить') + ' за ' + STARS_ITEMS.continue.stars + ' ⭐'
     : (cp > 0 ? '▶ С метки ' + cp + ' за рекламу' : '▶ Продолжить за рекламу');
-  if (window.tourFinish) tourFinish(score);
   document.getElementById('over').classList.remove('hide');
 }
 function continueGame(){
@@ -1278,10 +1274,8 @@ document.getElementById('btnPlay').onclick = () => { audio(); document.getElemen
 document.getElementById('btnAgain').onclick = () => { document.getElementById('over').classList.add('hide'); showInterstitial(newGame); };
 document.getElementById('btnRevive').onclick = () => TGA ? buyStars('continue', continueGame) : showRewarded(continueGame);
 // ---------- Платформа: Telegram Mini App ----------
-// из кнопки-клавиатуры бота initData приходит пустым, поэтому проверяем платформу
-const TGA = (window.Telegram && window.Telegram.WebApp && (window.Telegram.WebApp.initData ||
-  (window.Telegram.WebApp.platform && window.Telegram.WebApp.platform !== 'unknown'))) ? window.Telegram.WebApp : null;
-const STARS_LINKS = {"skin_aurora": "https://t.me/$trk_8CF1iEgNIAAA4c-LBvYu798", "skin_gold": "https://t.me/$NCJqHyF1iEgOIAAA0U7NS60T-sY", "skin_silver": "https://t.me/$jQoQEyF1iEgPIAAAaWM4Mzs-43s", "skin_santa": "https://t.me/$xzMMWCF1iEgQIAAAPxsJO2NewV0", "starter": "https://t.me/$xn9aTCF1iEgRIAAANido1bSDQ98", "fish100": "https://t.me/$gSqV8SF1iEgSIAAAzV-hp93voUY", "fish500": "https://t.me/$2edLniF1iEgTIAAA1VE0oc_8Icg", "continue": "https://t.me/$eBfMqyF1iEgUIAAAredvREbPSvU", "ck_theme_ice": "https://t.me/$-PDkviF1iEgVIAAA0wQX3SJMc5o", "ck_theme_malachite": "https://t.me/$jk5VxCF1iEgWIAAAv8J-JE7e8wA", "ck_theme_aurora": "https://t.me/$f9WkWSF1iEgXIAAATdb3WaJuDKc"};          // ссылки на счета Stars подставляет build.py
+const TGA = (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) ? window.Telegram.WebApp : null;
+const STARS_LINKS = {"skin_aurora": "https://t.me/$NP1jRiF1gEgzFgAA5WGAEnZcZAg", "skin_gold": "https://t.me/$00xVRyF1gEg0FgAAlJJ7aqd2G-A", "skin_silver": "https://t.me/$gY_bRiF1gEg1FgAAuhEWTO72ntY", "skin_santa": "https://t.me/$ZQAnLiF1gEg2FgAAsQCZMgXqCZI", "starter": "https://t.me/$rCpPXCF1gEg3FgAAhJPMn0Qy2eY", "fish100": "https://t.me/$G4WTlCF1gEg4FgAApE0Im7SP-DI", "fish500": "https://t.me/$AXWScCF1gEg5FgAAUUqtqHn7u0Q", "continue": "https://t.me/$MrXXbCF1gEg6FgAA1_RM0uwdqCM"};          // ссылки на счета Stars подставляет build.py
 if (TGA){
   try { TGA.ready(); TGA.expand(); } catch(e){}
   try { TGA.disableVerticalSwipes && TGA.disableVerticalSwipes(); } catch(e){}   // свайпы не должны закрывать игру
@@ -1399,41 +1393,12 @@ document.getElementById('btnShare').onclick = () => shareTg('Мой рекорд
   const claimed = store.get('claimed', []);
   if (claimed.includes(gid)) return;
   let msg = '';
-  const fm = /^fish(\d{2,3})$/.exec(gift);
-  if (fm){ const n = Math.min(500, +fm[1]); totalFish += n; store.set('fish', totalFish); msg = '🎁 Подарок: +' + n + ' 🐟'; }
+  if (gift === 'fish50'){ totalFish += 50; store.set('fish', totalFish); msg = '🎁 Подарок: +50 🐟'; }
   else if (gift === 'skin_friend'){ if (!owned.includes('friend')){ owned.push('friend'); store.set('owned', owned); } msg = '🎁 Окраска «Ледяной друг» в магазине!'; }
   if (!msg) return;
   claimed.push(gid); store.set('claimed', claimed);
   document.getElementById('menuGift').textContent = msg;
 })();
-// ---------- Турнир чатов: неделя, лучший результат уходит боту через sendData ----------
-// Режим турнира — игра открыта кнопкой «🏆 Турнир» в чате с ботом (адрес с ?t=1): только так работает sendData.
-const TOUR = !!(TGA && BOT_USERNAME && new URLSearchParams(location.search).get('t') === '1');
-function tourWeek(){                                       // неделя турнира: с понедельника 10:00 по Якутску (UTC+9)
-  const d = new Date(Date.now() - 3600e3), day = (d.getUTCDay() + 6) % 7;
-  const th = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - day + 3));
-  const y = th.getUTCFullYear(), w = 1 + Math.floor((th - Date.UTC(y, 0, 1)) / 864e5 / 7);   // ISO-неделя по четвергу
-  return y + '-W' + String(w).padStart(2, '0');
-}
-function tourBest(){ const t = store.get('tour', null); return t && t.w === tourWeek() ? t : {w: tourWeek(), s: 0, d: 0}; }
-window.tourFinish = score => {
-  if (!TOUR) return;
-  let t = tourBest();
-  if (score > t.s){ t = {w: t.w, s: score, d: Math.round((Date.now() - runStart) / 1000)}; store.set('tour', t); }
-  const b = document.getElementById('btnTour');
-  b.textContent = '🏆 Отправить в турнир: ' + t.s;
-  b.classList.toggle('hide', !t.s);
-};
-document.getElementById('btnTour').onclick = () => {
-  const t = tourBest();
-  try { TGA.sendData(JSON.stringify({k: 'tour', w: t.w, s: t.s, d: t.d})); }   // игра закроется, бот ответит местом
-  catch(e){ document.getElementById('ovPlace').textContent = 'Не получилось отправить — открой игру кнопкой «🏆 Турнир» в боте'; }
-};
-if (TGA && BOT_USERNAME && !TOUR){                         // обычный запуск: кнопка ведёт в бота за турнирной кнопкой
-  const b = document.getElementById('btnTourMenu'); b.classList.remove('hide');
-  b.onclick = () => { try { TGA.openTelegramLink('https://t.me/' + BOT_USERNAME + '?start=tour'); } catch(e){} };
-}
-if (TOUR){ const t = tourBest(); document.getElementById('menuBest').textContent = '🏆 Турнир недели · твой лучший: ' + t.s; }
 document.getElementById('btnShopClose').onclick = () => {
   document.getElementById('shop').classList.add('hide');
   document.getElementById('ovFish').textContent = '🐟 Рыбок всего: ' + totalFish;
