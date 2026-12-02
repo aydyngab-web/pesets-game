@@ -51,6 +51,8 @@
     <div class="sub" id="menuBest"></div>
     <button id="btnPlay">Играть</button>
     <button id="btnShop" class="alt">🛒 Магазин</button>
+    <button id="btnInvite" class="alt hide">👥 Позвать друга: +50 🐟</button>
+    <div class="sub" id="menuGift"></div>
   </div>
   <div id="over" class="ov hide">
     <div class="sub">Счёт</div>
@@ -60,6 +62,7 @@
     <div class="sub" id="ovFish"></div>
     <button id="btnRevive" class="alt">▶ Продолжить</button>
     <button id="btnAgain">Заново</button>
+    <button id="btnShare" class="alt hide">📣 Поделиться рекордом</button>
     <button id="btnShop2" class="alt">🛒 Магазин</button>
   </div>
   <div id="shop" class="ov hide">
@@ -1306,7 +1309,8 @@ const SKINS = [
   {id:'aurora', name:'Северное сияние', body:'#bff5e6', line:'#4fa892', fish:150, stars:25},
   {id:'gold',   name:'Золотой',         body:'#ffd76a', line:'#b8902a', fish:300, stars:40},
   {id:'silver', name:'Чёрно-бурый',     body:'#5d5866', line:'#2a2730', fish:500, stars:60},
-  {id:'santa',  name:'В шапке Санты',   body:'#ffffff', line:'#8aa5bf', fish:400, stars:50, hat:true}
+  {id:'santa',  name:'В шапке Санты',   body:'#ffffff', line:'#8aa5bf', fish:400, stars:50, hat:true},
+  {id:'friend', name:'Ледяной друг',    body:'#a9d8ff', line:'#4a86b8', invite:true}   // только за 5 приглашённых друзей
 ];
 const STARS_ITEMS = {
   starter:  {stars:50, title:'Стартовый набор', desc:'Каждая игра — с 3 жизнями и энергетиком'},
@@ -1342,6 +1346,11 @@ function renderShop(){
     const b = r.querySelector('.sbtns');
     if (on){ b.innerHTML = '<span class="tag">Надето</span>'; continue; }
     if (has){ const x = document.createElement('button'); x.className = 'sb'; x.textContent = 'Надеть'; x.onclick = () => grantSkin(s.id); b.appendChild(x); continue; }
+    if (s.invite){
+      b.innerHTML = '<span class="tag">🔒 за 5 друзей</span>';
+      if (TGA && BOT_USERNAME){ const iv = document.createElement('button'); iv.className = 'sb'; iv.textContent = '👥'; iv.onclick = invite; b.appendChild(iv); }
+      continue;
+    }
     const f = document.createElement('button'); f.className = 'sb'; f.textContent = '🐟 ' + s.fish; f.disabled = totalFish < s.fish;
     f.onclick = () => { if (totalFish >= s.fish){ totalFish -= s.fish; store.set('fish', totalFish); grantSkin(s.id); sfx.fish(); } };
     b.appendChild(f);
@@ -1363,6 +1372,33 @@ function renderShop(){
 function openShop(){ renderShop(); document.getElementById('shop').classList.remove('hide'); }
 document.getElementById('btnShop').onclick = openShop;
 document.getElementById('btnShop2').onclick = openShop;
+// ---------- Друзья: приглашения, «поделиться», подарки от бота ----------
+const BOT_USERNAME = 'pesets_bot';
+const myTgId = () => { try { return TGA.initDataUnsafe.user.id; } catch(e){ return ''; } };
+const inviteLink = () => 'https://t.me/' + BOT_USERNAME + '?start=ref_' + myTgId();
+function shareTg(text){
+  const url = 'https://t.me/share/url?url=' + encodeURIComponent(inviteLink()) + '&text=' + encodeURIComponent(text);
+  try { TGA.openTelegramLink(url); } catch(e){ window.open(url, '_blank'); }
+}
+function invite(){ shareTg('Залетай в «Песец на льдинах» ❄️🐻 — прыгай по льдинам и убегай от медведя! По моей ссылке +50 рыбок 🎁'); }
+if (TGA && BOT_USERNAME && myTgId()){
+  document.getElementById('btnInvite').classList.remove('hide');
+  document.getElementById('btnShare').classList.remove('hide');
+}
+document.getElementById('btnInvite').onclick = invite;
+document.getElementById('btnShare').onclick = () => shareTg('Мой рекорд в «Песец на льдинах» — ' + best + '! 🐻❄️ Сможешь больше?');
+(function claimGift(){                                   // подарок по кнопке из бота: ?gift=...&gid=... (каждый gid — один раз)
+  const q = new URLSearchParams(location.search), gift = q.get('gift'), gid = q.get('gid');
+  if (!gift || !gid) return;
+  const claimed = store.get('claimed', []);
+  if (claimed.includes(gid)) return;
+  let msg = '';
+  if (gift === 'fish50'){ totalFish += 50; store.set('fish', totalFish); msg = '🎁 Подарок: +50 🐟'; }
+  else if (gift === 'skin_friend'){ if (!owned.includes('friend')){ owned.push('friend'); store.set('owned', owned); } msg = '🎁 Окраска «Ледяной друг» в магазине!'; }
+  if (!msg) return;
+  claimed.push(gid); store.set('claimed', claimed);
+  document.getElementById('menuGift').textContent = msg;
+})();
 document.getElementById('btnShopClose').onclick = () => {
   document.getElementById('shop').classList.add('hide');
   document.getElementById('ovFish').textContent = '🐟 Рыбок всего: ' + totalFish;
