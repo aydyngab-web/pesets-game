@@ -1,0 +1,1375 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Песец на льдинах</title>
+<style>
+  html,body{margin:0;height:100%;background:#06243d;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+  #wrap{position:relative;height:100%;margin:0 auto}
+  canvas{display:block}
+  .ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:rgba(4,22,40,.74);color:#fff;text-align:center;gap:12px;padding:16px;box-sizing:border-box}
+  .hide{display:none}
+  h1{margin:0;font-size:34px;line-height:1.1;text-shadow:0 3px 0 #0a3a60}
+  .big{font-size:56px;font-weight:800}
+  .sub{opacity:.88;font-size:16px;line-height:1.45}
+  button{font:inherit;font-size:19px;font-weight:700;border:0;border-radius:14px;padding:14px 22px;min-width:240px;cursor:pointer;
+    background:#ffb43c;color:#3a2200;box-shadow:0 5px 0 #c27a10}
+  button:active{transform:translateY(3px);box-shadow:0 2px 0 #c27a10}
+  button.alt{background:#7fd3ff;color:#06324f;box-shadow:0 5px 0 #3a92c2}
+  #shop{justify-content:flex-start;overflow-y:auto;gap:8px;z-index:6}
+  .shead{display:flex;justify-content:space-between;align-items:center;width:100%;max-width:420px;font-size:22px;margin-top:6px}
+  #shopList{width:100%;max-width:420px;display:flex;flex-direction:column;gap:6px}
+  .stitle{text-align:left;font-weight:800;opacity:.8;margin-top:8px}
+  .srow{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.08);border-radius:12px;padding:8px 10px;text-align:left}
+  .dot{width:34px;height:34px;flex:none;border-radius:50%;border:3px solid transparent;display:flex;align-items:center;justify-content:center;font-size:18px}
+  .sname{flex:1;font-weight:700;font-size:15px}.sname small{display:block;font-weight:400;opacity:.75;font-size:12px}
+  .sbtns{display:flex;gap:6px}
+  .sb{min-width:0;font-size:15px;padding:8px 10px;border-radius:10px;box-shadow:0 3px 0 #c27a10}
+  .sb.star{background:#ffd23c}
+  .sb:disabled{opacity:.4}
+  .tag{font-size:13px;opacity:.8}
+  #shopMsg{min-height:20px;font-size:14px;color:#ffd23c}
+  #btnMusic{position:absolute;right:10px;bottom:10px;z-index:5;min-width:0;width:44px;height:44px;padding:0;border-radius:50%;
+    font-size:20px;background:rgba(0,20,40,.55);color:#fff;box-shadow:none}
+  #btnMusic.off{opacity:.45;text-decoration:line-through}
+</style>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c"></canvas>
+  <button id="btnMusic" title="Музыка">🎵</button>
+  <div id="menu" class="ov">
+    <h1>🎄 Песец<br>на льдинах</h1>
+    <div class="sub">Обгони соперников по реке!<br>
+      Тап или ↑ — прыжок вперёд.<br>Свайп или ← → — шаг в сторону.<br>Свайп вверх-вбок, Q / E или ↑ с зажатой ← → — прыжок наискосок.<br>Долго стоишь у края — льдина перевернётся. Выравнивай: шагни к другому краю.<br>В прыжке можно свернуть: ← → или свайп вбок (до 2 раз).<br>Кольцо показывает место приземления: зелёное — лёд, красное — вода.<br>
+      Тонкий лёд трескается — не стой на нём долго.<br>
+      ❤ на льдинах и каждые 15 рыбок — новая жизнь.<br>⚡ Энергетик: 8 секунд скорости и сёрфинга — в воде не тонешь!<br>Края реки сквозные.<br>🐻 За тобой гонится белый медведь — не стой на месте!</div>
+    <div class="sub" id="menuBest"></div>
+    <button id="btnPlay">Играть</button>
+    <button id="btnShop" class="alt">🛒 Магазин</button>
+  </div>
+  <div id="over" class="ov hide">
+    <div class="sub">Счёт</div>
+    <div class="big" id="ovScore">0</div>
+    <div class="sub" id="ovPlace"></div>
+    <div class="sub" id="ovBest"></div>
+    <div class="sub" id="ovFish"></div>
+    <button id="btnRevive" class="alt">▶ Продолжить</button>
+    <button id="btnAgain">Заново</button>
+    <button id="btnShop2" class="alt">🛒 Магазин</button>
+  </div>
+  <div id="shop" class="ov hide">
+    <div class="shead"><b>Магазин</b><span id="shopFish"></span></div>
+    <div id="shopList"></div>
+    <div id="shopMsg"></div>
+    <button id="btnShopClose">Закрыть</button>
+  </div>
+</div>
+<script>
+'use strict';
+// ---------- Яндекс Игры SDK (локально его нет — игра работает без рекламы) ----------
+let ysdk = null;
+function initSDK(){
+  if (typeof YaGames === 'undefined') return;
+  YaGames.init().then(s => { ysdk = s; try { s.features.LoadingAPI && s.features.LoadingAPI.ready(); } catch(e){} }).catch(()=>{});
+}
+function gameplay(on){ try { const g = ysdk && ysdk.features.GameplayAPI; if (g) on ? g.start() : g.stop(); } catch(e){} }
+function showInterstitial(done){
+  if (!ysdk) return done();
+  muteAudio(true);
+  ysdk.adv.showFullscreenAdv({callbacks:{ onClose(){ muteAudio(false); done(); }, onError(){ muteAudio(false); done(); } }});
+}
+function showRewarded(onReward){
+  if (!ysdk) { onReward(); return; }          // тестовый режим без SDK
+  let got = false; muteAudio(true);
+  ysdk.adv.showRewardedVideo({callbacks:{
+    onRewarded(){ got = true; },
+    onClose(){ muteAudio(false); if (got) onReward(); },
+    onError(){ muteAudio(false); }
+  }});
+}
+
+// ---------- Хранилище ----------
+const store = {
+  get(k,d){ try { const v = localStorage.getItem('icefox_'+k); return v===null ? d : JSON.parse(v); } catch(e){ return d; } },
+  set(k,v){ try { localStorage.setItem('icefox_'+k, JSON.stringify(v)); } catch(e){} }
+};
+
+// ---------- Звук ----------
+let actx = null, muted = false;
+function audio(){ if (!actx) { try { actx = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} } if (actx && actx.state==='suspended' && !muted) actx.resume(); if (actx) startMusic(); }
+
+// ---------- Спокойная фоновая музыка (генерируется кодом — без файлов и лицензий) ----------
+let musicOn = store.get('music', true), musicGain = null, musicTimer = null, nextNoteT = 0, mStep = 0, mIdx = 3;
+const BEAT = 60 / 66;
+const CHORDS = [[57,60,64],[53,57,60],[48,52,55],[55,59,62]];   // Am – F – C – G
+const PENTA = [69,72,74,76,79,81,84];                            // ля-минорная пентатоника
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+function mNote(freq, t, dur, type, vol, attack){
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + attack);
+  g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g).connect(musicGain); o.start(t); o.stop(t + dur + .05);
+}
+function scheduleMusic(){
+  while (nextNoteT < actx.currentTime + .6){
+    const t = nextNoteT, beat = mStep % 4, ch = CHORDS[Math.floor(mStep / 4) % 4];
+    if (beat === 0){
+      ch.forEach(m => mNote(mtof(m), t, BEAT * 4.3, 'triangle', .03, 1.3));   // мягкий аккорд
+      mNote(mtof(ch[0] - 12), t, BEAT * 4, 'sine', .06, .4);                  // бас
+    }
+    if (Math.random() < (beat % 2 === 0 ? .55 : .2)){                          // колокольчик-мелодия
+      mIdx = Math.max(0, Math.min(PENTA.length - 1, mIdx + Math.floor(rnd(-2, 3))));
+      const f = mtof(PENTA[mIdx]);
+      mNote(f, t, 1.9, 'sine', .045, .01); mNote(f * 2, t, .7, 'sine', .012, .01);
+    }
+    nextNoteT += BEAT; mStep++;
+  }
+}
+function startMusic(){
+  if (!actx || musicTimer) return;
+  musicGain = actx.createGain(); musicGain.gain.value = musicOn ? .55 : 0;
+  const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2000;
+  musicGain.connect(lp).connect(actx.destination);
+  nextNoteT = actx.currentTime + .15;
+  musicTimer = setInterval(scheduleMusic, 150);
+}
+function setMusic(on){
+  musicOn = on; store.set('music', on);
+  document.getElementById('btnMusic').classList.toggle('off', !on);
+  if (musicGain) musicGain.gain.setTargetAtTime(on ? .55 : 0, actx.currentTime, .3);
+}
+function muteAudio(m){ muted = m; if (actx) m ? actx.suspend() : actx.resume(); }
+function beep(f1, f2, dur, type='sine', vol=.15){
+  if (!actx || muted) return;
+  const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
+  o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t+dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t+dur);
+  o.connect(g).connect(actx.destination); o.start(t); o.stop(t+dur);
+}
+const sfx = {
+  jump(){ beep(420, 760, .12, 'triangle', .12); },
+  step(){ beep(520, 640, .07, 'triangle', .08); },
+  fish(){ beep(880, 1320, .09, 'sine', .14); setTimeout(()=>beep(1320,1760,.1,'sine',.12), 70); },
+  life(){ [660,880,1100,1320].forEach((f,i)=>setTimeout(()=>beep(f, f*1.2, .12, 'sine', .13), i*80)); },
+  crack(){ beep(1400, 250, .18, 'square', .05); },
+  drink(){ beep(300, 1200, .3, 'sawtooth', .07); setTimeout(()=>beep(600, 1800, .25, 'triangle', .1), 120); },
+  warn(){ beep(700, 500, .08, 'square', .05); },
+  growl(v=1){ beep(120, 70, .7, 'sawtooth', .1*v); setTimeout(()=>beep(95, 60, .5, 'sawtooth', .08*v), 150); },
+  splash(v=1){ beep(320, 50, .55, 'sawtooth', .08*v); setTimeout(()=>beep(900, 200, .25, 'sine', .05*v), 60); }
+};
+let paused = false;
+document.addEventListener('visibilitychange', () => { paused = document.hidden; muteAudio(document.hidden); });
+
+// ---------- Экран ----------
+const cv = document.getElementById('c'), ctx = cv.getContext('2d'), wrap = document.getElementById('wrap');
+const W = 400; let H = 700, S = 1, DPR = 1;
+function resize(){
+  const cw = Math.min(innerWidth, innerHeight * 0.62), ch = innerHeight;
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  wrap.style.width = cw + 'px';
+  cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
+  cv.width = Math.round(cw * DPR); cv.height = Math.round(ch * DPR);
+  S = cw / W; H = ch / S;
+}
+addEventListener('resize', resize); resize();
+
+// ---------- Константы ----------
+const LH = 72, FH = LH * .62, JT = .3, BANK_EVERY = 8, STEP = 50, SLIDE_SPEED = 420, DIAG = LH;   // DIAG = LH -> ровно 45°
+const THIN_T = 1.3, DEATH_T = 1.2, MAX_LIVES = 3, FISH_PER_LIFE = 15;
+const rnd = (a,b) => a + Math.random()*(b-a);
+const mod = a => ((a % W) + W) % W;                       // мир замкнут по горизонтали
+const covers = (f, x, m = 6) => mod(x - f.x + m) <= f.w + 2*m; // точка x на льдине (с учётом перехода через край)
+const BOOST_T = 8, BOOST_JT = .65;
+const JH = 52, AIR_STEP = 55, MAX_STEERS = 2;
+const SLIP_BAL = .65, BAL_PUSH = .45, BAL_RESTORE = .15, BAL_EMPTY = .8, FLIP_T = .8;   // у края льдина переворачивается примерно за 3 с   // высота прыжка, сдвиг от одного поворота в воздухе, поворотов за прыжок
+
+const PLAYER_LOOK = {name:'Ты', body:'#ffffff', line:'#8aa5bf'};
+const RIVALS = [
+  {name:'Рыжик',  body:'#ee8a3c', line:'#a3531a', skill:.75, blunder:.015},
+  {name:'Дымок',  body:'#9fb2c6', line:'#5f7489', skill:.6,  blunder:.02}
+  // {name:'Уголёк', body:'#5a4a44', line:'#2c2320', skill:.68, blunder:.025}   // убран: закрывал игрока на старте
+];
+
+// ---------- Состояние ----------
+let lanes = new Map(), foxes = [], player = null, cam = -2, fish = 0, fishLife = 0, lives = 1;
+let state = 'menu', parts = [], toasts = [], time = 0, topCheckpoint = 0;
+let bear = {pos:-5, x:W/2, wait:3, growlT:0}, balanceHinted = false;
+let best = store.get('best', 0), totalFish = store.get('fish', 0);
+
+// ---------- Мир ----------
+function makeCracks(w){
+  const cr = [];
+  for (let k = 0; k < 4; k++){
+    let x = rnd(.15, .85) * w, y = rnd(.25, .75) * FH; const pts = [[x, y]];
+    for (let j = 0; j < 3; j++){ x = Math.max(4, Math.min(w-4, x + rnd(-16, 16))); y = Math.max(4, Math.min(FH-4, y + rnd(-9, 9))); pts.push([x, y]); }
+    cr.push(pts);
+  }
+  return cr;
+}
+function makeShape(){                               // неровный скруглённый контур льдины в долях ширины/глубины
+  const N = 14, pts = [];
+  for (let k = 0; k < N; k++){
+    const a = k / N * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a), j = rnd(.86, 1);
+    pts.push([.5 + .5 * Math.sign(c) * Math.pow(Math.abs(c), .55) * j, .5 + .5 * Math.sign(sn) * Math.pow(Math.abs(sn), .55) * j]);
+  }
+  return pts;
+}
+function makeLane(i){
+  if (i <= 0 || i % BANK_EVERY === 0){
+    const trees = [];
+    for (let k=0;k<2;k++){ trees.push(rnd(12,60)); trees.push(rnd(W-60,W-12)); }
+    return {bank:true, trees};
+  }
+  const d = Math.min(1, i/160);
+  const dir = Math.random() < .5 ? 1 : -1;
+  const speed = 35 + 70*d + rnd(0, 25*(1+d));
+  const minW = 120 - 50*d, maxW = Math.min(150, 160 - 40*d);
+  const gMin = 40 + 40*d, gMax = 95 + 60*d;
+  const thinP = i < 4 ? 0 : .1 + .22*d;
+  const floes = [], off = rnd(0, W);
+  let x = 0;
+  while (true){
+    const w = floes.length ? rnd(minW, maxW) : maxW;
+    if (x + w + gMin > W) break;
+    const thin = floes.length > 0 && Math.random() < thinP;
+    let item = null;
+    if (!thin){ const r = Math.random(); item = r < .03 ? 'heart' : r < .055 ? 'drink' : r < .23 ? 'fish' : null; }
+    floes.push({x: mod(x + off), w, thin, crack:0, broken:false, brokeT:0, respawnT:0, fadeIn:0, item, cracks: thin ? makeCracks(w) : null, shape: makeShape(), ph: rnd(0, 6), dip: 0, dipV: 0, bal: 0, flipT: 0, flipDir: 1, load: 0, loaded: false});
+    x += w + rnd(gMin, gMax);
+  }
+  return {bank:false, dir, speed, floes, phase: rnd(0, 10)};
+}
+function lane(i){ let L = lanes.get(i); if (!L){ L = makeLane(i); lanes.set(i, L); } return L; }
+const footing = (L, x) => L.floes.find(f => !f.broken && !(f.flipT > 0) && covers(f, x));
+const floeU = (fl, x) => Math.max(0, Math.min(1, mod(x - fl.x) / fl.w));   // где стоит лиса: 0 — левый край, 1 — правый
+const gy = () => H - 150;
+const laneY = i => gy() - (i - cam) * LH;
+
+function makeFox(look, x, bot){
+  return Object.assign({lane:0, x, jumping:false, t:0, floe:null, slide:0, alive:true, deadT:0,
+    lastBank:0, best:0, ai:rnd(.5,1.2), isBot:bot, vx:0, steers:0, squash:0, jt:JT, boost:0, surf:false}, look);
+}
+function newGame(){
+  lanes = new Map(); parts = []; toasts = [];
+  player = makeFox(currentLook(), W/2, false);
+  foxes = [player, ...RIVALS.map((r, k) => makeFox(r, [90, 300, 200][k], true))];
+  cam = -CAM_BACK; camX = W/2; fish = 0; fishLife = 0; lives = 1; topCheckpoint = 0;
+  if (starter){ lives = MAX_LIVES; player.boost = BOOST_T; }   // стартовый набор
+  bear = {pos:-5, x:W/2, wait:3, growlT:0};
+  setTimeout(() => state === 'play' && toast('🐻 Медведь проснулся!', '#ff8a6b'), 2500);
+  state = 'play'; gameplay(true);
+}
+
+// ---------- Действия лис ----------
+function jump(f, dir = 0){
+  if (!f.alive || f.jumping) return;
+  if (f.slide){ f.x += f.slide; f.slide = 0; }
+  f.jumping = true; f.t = 0; f.floe = null; f.surf = false; f.steers = 0;
+  f.jt = f.boost > 0 ? JT * BOOST_JT : JT;
+  f.vx = dir * DIAG / f.jt;                     // горизонтальная скорость: постоянна, пока не повернёшь
+  if (f === player){ audio(); sfx.jump(); }
+}
+function side(f, dir){
+  if (!f.alive) return;
+  if (f.jumping){                               // поворот в воздухе: доворачиваем, чтобы к приземлению сместиться на AIR_STEP
+    if (f.steers >= MAX_STEERS || f.t > .85) return;
+    f.steers++; f.vx += dir * AIR_STEP / Math.max(.08, (1 - f.t) * f.jt);
+    if (f === player){ audio(); beep(600, 950, .07, 'triangle', .08); }
+    return;
+  }
+  f.slide += dir * STEP;
+  if (f === player){ audio(); sfx.step(); }
+}
+function settle(f){                     // встал на новое место — есть ли опора?
+  const L = lane(f.lane);
+  f.surf = false;
+  if (L.bank){ f.floe = null; return; }
+  const fl = footing(L, f.x);
+  if (!fl){ if (f.boost > 0){ f.floe = null; f.surf = true; return; } return drown(f); }
+  f.floe = fl; fl.dipV = (fl.dipV || 0) - (f.jumping === false && f.slide === 0 ? 30 : 12);
+  if (f === player) pickup(fl);
+}
+function land(f){
+  f.jumping = false; f.squash = .16; f.vx = 0; f.lane++;
+  if (lane(f.lane).bank){
+    f.lastBank = f.lane;
+    if (f === player && f.lane > topCheckpoint && f.lane > 0){
+      topCheckpoint = f.lane; celebrate(f.lane / BANK_EVERY);
+    }
+  }
+  settle(f);
+  if (f.lane > f.best) f.best = f.lane;
+}
+function drown(f){
+  if (!f.alive) return;
+  f.alive = false; f.deadT = DEATH_T; f.floe = null; f.slide = 0; f.jumping = false; f.surf = false; f.boost = 0;
+  splashBurst(f.x, f.lane);
+  if (f === player){ sfx.splash(); lives--; }
+  else if (Math.abs(f.lane - player.lane) < 8) sfx.splash(.4);
+}
+function respawn(f){
+  f.lane = f.lastBank; f.x = f.isBot ? rnd(70, W - 70) : W/2;
+  f.alive = true; f.jumping = false; f.floe = null; f.slide = 0; f.surf = false; f.ai = rnd(.6, 1.2);
+  if (f === player){ bear.pos = f.lane - 5; bear.x = f.x; bear.wait = 2; }
+}
+function pickup(fl){
+  if (fl.item === 'fish'){
+    fish++; fishLife++; sfx.fish(); burst(player.x, player.lane, '#ffb43c', 10);
+    if (fishLife >= FISH_PER_LIFE){ fishLife = 0; addLife(); }
+  } else if (fl.item === 'drink'){
+    player.boost = BOOST_T; sfx.drink(); burst(player.x, player.lane, '#4fd1ff', 16);
+    toast('⚡ Энергетик! Сёрф и скорость', '#4fd1ff');
+  } else if (fl.item === 'heart'){
+    burst(player.x, player.lane, '#ff5a78', 14); addLife();
+  }
+  fl.item = null;
+}
+function addLife(){
+  if (lives < MAX_LIVES){ lives++; sfx.life(); toast('+1 жизнь ❤', '#ff6b86'); }
+  else { fish += 3; sfx.fish(); toast('Жизни полные: +3 🐟', '#ffb43c'); }
+}
+function flipFloe(fl, li){
+  fl.flipT = FLIP_T; fl.flipDir = Math.sign(fl.bal) || 1; sfx.splash(.6);
+  splashBurst(fl.x + fl.w * (fl.flipDir > 0 ? .9 : .1), li);
+  for (const f of foxes) if (f.alive && !f.jumping && f.floe === fl){
+    if (f.boost > 0){ f.floe = null; f.surf = true; } else { if (f === player) toast('Льдина перевернулась!', '#7fd3ff'); drown(f); }
+  }
+}
+function breakFloe(fl){
+  fl.broken = true; fl.brokeT = .7; sfx.crack();
+  fl.respawnT = 5;
+  for (const f of foxes) if (f.alive && !f.jumping && f.floe === fl){ if (f.boost > 0){ f.floe = null; f.surf = true; } else drown(f); }
+}
+
+// ---------- Соперники (ИИ) ----------
+function botThink(b, dt){
+  if (b.slide || b.jumping || !b.alive) return;
+  b.ai -= dt; if (b.ai > 0) return;
+  const gap = b.lane - player.lane;
+  b.ai = gap > 10 ? rnd(.7, 1.5) : gap < -10 ? rnd(.04, .12) : rnd(.12, .35);
+  const N = lane(b.lane + 1);
+  let safe = N.bank, jd = 0;
+  if (!safe){
+    const sh = N.dir * N.speed * JT;
+    for (const d of [0, -1, 1].sort(() => Math.random() - .5)){
+      const x = mod(b.x + d * DIAG - sh);
+      if (N.floes.some(f => !f.broken && !(f.flipT > 0) && !(f.thin && f.crack > .5) && covers(f, x, -10))){ safe = true; jd = d; break; }
+    }
+  }
+  if (b.floe && !b.floe.thin && Math.abs(b.floe.bal) > .45){       // кренится — шаг на другую сторону
+    const dir = -Math.sign(b.floe.bal);
+    if (covers(b.floe, b.x + dir * STEP, -8)) return side(b, dir);
+    if (safe) return jump(b, jd);
+  }
+  const danger = b.floe && b.floe.thin && b.floe.crack > .45;
+  if (safe && Math.random() < b.skill) return jump(b, jd);
+  if (danger && Math.random() < .5) return jump(b);
+  if (Math.random() < b.blunder) jump(b);
+}
+
+// ---------- Белый медведь ----------
+const wrapDx = (a, b) => mod(b - a + W/2) - W/2;           // кратчайшее смещение по кольцу
+function updateBear(dt){
+  if (bear.wait > 0){ bear.wait -= dt; return; }
+  const pl = player.lane + (player.jumping ? player.t : 0);
+  const speed = Math.min(1.05, .45 + player.best * .003);  // рядов в секунду, растёт с прогрессом
+  bear.pos = Math.max(bear.pos + speed * dt, pl - 6);        // слишком далеко не отстаёт
+  bear.pos = Math.min(bear.pos, pl);
+  const dx = wrapDx(bear.x, player.x);
+  bear.x = mod(bear.x + Math.sign(dx) * Math.min(Math.abs(dx), 95 * dt));
+  const d = pl - bear.pos;
+  bear.growlT -= dt;
+  if (d < 2.2 && bear.growlT <= 0){ sfx.growl(.5); bear.growlT = 1.6; }
+  if (d < .35 && Math.abs(wrapDx(bear.x, player.x)) < 34){
+    sfx.growl(1); toast('🐻 Медведь поймал!', '#ff8a6b'); hurtT = HURT_T; shakeT = .45; drown(player);
+  }
+}
+
+// ---------- Эффекты ----------
+function burst(x, lp, color, n){                 // частицы живут в координатах мира: x, ряд, высота
+  for (let i=0;i<n;i++){ const a = rnd(0, Math.PI*2), v = rnd(40, 140);
+    parts.push({x, lp, h:30, vx:Math.cos(a)*v, vz:Math.sin(a)*1.2, vh:rnd(80, 220), life:rnd(.4,.8), max:.8, r:4, color}); }
+}
+function splashBurst(x, lp){
+  for (let i=0;i<26;i++){ const a = rnd(0, Math.PI*2), v = rnd(20, 90);
+    parts.push({x: x + rnd(-8,8), lp, h:2, vx:Math.cos(a)*v, vz:Math.sin(a)*.8, vh:rnd(120, 300), life:rnd(.45,.9), max:.9, r:rnd(2,5), color: Math.random()<.5 ? '#d8f1ff' : '#8fd0ff'}); }
+}
+function toast(text, color){ toasts.push({text, color, t:1.8}); }
+
+// ---------- Обновление ----------
+function update(dt){
+  time += dt;
+  updateFx(dt);
+  if (state === 'play'){
+    let minL = Infinity, maxL = -Infinity;
+    for (const f of foxes){ minL = Math.min(minL, f.lane); maxL = Math.max(maxL, f.lane); }
+    const lo = Math.min(Math.floor(cam) - 2, minL - 2), hi = Math.max(Math.ceil(cam) + VIEW_LANES + 2, maxL + 2);
+    for (let i = lo; i <= hi; i++){
+      const L = lane(i); if (L.bank) continue;
+      for (const fl of L.floes){
+        fl.x = mod(fl.x + L.dir * L.speed * dt);
+        if (fl.brokeT > 0) fl.brokeT -= dt;
+        if (fl.fadeIn > 0) fl.fadeIn -= dt;
+        if (!fl.thin && !fl.broken){                     // крен льдины под весом
+          if (fl.flipT > 0){
+            fl.flipT -= dt;
+            if (fl.flipT <= 0){ fl.flipT = 0; fl.bal = 0; fl.fadeIn = .6; }
+          } else {
+            fl.bal += (fl.load * BAL_PUSH - fl.bal * (fl.loaded ? BAL_RESTORE : BAL_EMPTY)) * dt;
+            if (Math.abs(fl.bal) >= 1) flipFloe(fl, i);
+          }
+        }
+        fl.load = 0; fl.loaded = false;
+        if (fl.dip || fl.dipV){                         // льдина проседает под весом и всплывает (пружина)
+          fl.dipV += (-55 * fl.dip - 5 * fl.dipV) * dt; fl.dip += fl.dipV * dt;
+          if (Math.abs(fl.dip) < .02 && Math.abs(fl.dipV) < .02){ fl.dip = 0; fl.dipV = 0; }
+        }
+        if (fl.broken && (fl.respawnT -= dt) <= 0){ fl.broken = false; fl.crack = 0; fl.fadeIn = .6; }
+      }
+    }
+    for (const k of lanes.keys()) if (k < lo - 6) lanes.delete(k);
+
+    for (const f of foxes){
+      if (!f.alive){
+        f.deadT -= dt;
+        if (f.deadT <= 0){
+          if (f !== player) respawn(f);
+          else if (lives > 0){ respawn(f); toast('Осталось жизней: ' + lives, '#ff6b86'); }
+          else { finish(); return; }
+        }
+        continue;
+      }
+      if (f.boost > 0){
+        const was = f.boost; f.boost -= dt;
+        if (f === player && was > 2 && f.boost <= 2) sfx.warn();
+        if (f.boost <= 0){ f.boost = 0; if (f.surf && !f.jumping) settle(f); if (!f.alive) continue; }
+      }
+      if (f.squash > 0) f.squash -= dt;
+      {                                                  // куда смотрит песец: -1 влево, 0 спиной, 1 вправо
+        let want = 0;
+        if (f.slide) want = Math.sign(f.slide);
+        else if (f.jumping && Math.abs(f.vx) > 1) want = Math.sign(f.vx);
+        else if (f.slipping && f.floe) want = Math.sign(f.floe.bal);
+        if (want){ f.faceDir = want; f.faceHold = .18; }
+        else if (f.faceHold > 0){ f.faceHold -= dt; want = f.faceDir || 0; }
+        f.turn = (f.turn || 0) + (want - (f.turn || 0)) * Math.min(1, dt * 16);
+        f.moving = !!(f.slide || f.slipping);
+      }
+      if (f.jumping){
+        const st = Math.min(dt, (1 - f.t) * f.jt);
+        f.x = mod(f.x + f.vx * st); f.t += dt / f.jt;
+        if (f.t >= 1) land(f);
+        continue;
+      }
+      if (f.surf){ const L = lane(f.lane); f.x = mod(f.x + L.dir * L.speed * .5 * dt); }
+      if (f.floe){ const L = lane(f.lane); f.x = mod(f.x + L.dir * L.speed * dt); }
+      if (f.slide){
+        const mv = Math.sign(f.slide) * Math.min(Math.abs(f.slide), SLIDE_SPEED * (f.boost > 0 ? 1.6 : 1) * dt);
+        f.x = mod(f.x + mv); f.slide -= mv;
+        if (Math.abs(f.slide) < .01){ f.slide = 0; settle(f); }
+      }
+      if (f.alive && f.floe && !f.floe.thin){
+        const fl = f.floe; fl.load += floeU(fl, f.x) * 2 - 1; fl.loaded = true;
+        if (Math.abs(fl.bal) > SLIP_BAL && !f.slide){          // красная зона: песец скользит вниз по наклону
+          const k = (Math.abs(fl.bal) - SLIP_BAL) / (1 - SLIP_BAL);
+          f.x = mod(f.x + Math.sign(fl.bal) * (30 + 170 * k) * dt);
+          if (!f.slipping){ f.slipping = true; if (f === player) beep(900, 300, .25, 'triangle', .06); }
+          if (Math.random() < .3) parts.push({x: f.x, lp: f.lane, h: TOP + 2, vx: -Math.sign(fl.bal) * rnd(20, 60), vz: rnd(-.3, .3), vh: rnd(30, 80), life: .35, max: .35, r: 2.5, color: '#eaf7ff'});
+          if (!covers(fl, f.x, 2)){                              // съехал с края — в воду
+            if (f === player) toast('Соскользнул!', '#7fd3ff');
+            if (f.boost > 0){ f.floe = null; f.surf = true; } else drown(f);
+          }
+        } else f.slipping = false;
+        if (f === player){
+          if (Math.abs(fl.bal) > .6 && !fl.warned){
+            fl.warned = true; sfx.warn();
+            if (!balanceHinted){ balanceHinted = true; toast('Льдина кренится! Шагни на другую сторону', '#ffd23c'); }
+          } else if (Math.abs(fl.bal) < .3) fl.warned = false;
+        }
+      }
+      if (f.alive && f.floe && f.floe.thin && !f.floe.broken){
+        f.floe.crack += dt / THIN_T;
+        if (f.floe.crack >= 1) breakFloe(f.floe);
+      }
+      if (f.isBot) botThink(f, dt);
+    }
+    if (player.alive) updateBear(dt);
+    for (const t of toasts) t.t -= dt;
+    toasts = toasts.filter(t => t.t > 0);
+  }
+  if (player){
+    const target = player.lane + (player.jumping ? player.t : 0) - CAM_BACK;
+    cam += (target - cam) * Math.min(1, dt * 5);
+    camX = mod(camX + wrapDx(camX, player.x) * Math.min(1, dt * 7));
+  }
+  for (const q of parts){ q.x = mod(q.x + q.vx*dt); q.lp += q.vz*dt; q.h = Math.max(0, q.h + q.vh*dt); q.vh -= 600*dt; q.life -= dt; }
+  parts = parts.filter(q => q.life > 0);
+}
+
+function finish(){
+  state = 'over'; gameplay(false);
+  const score = player.best;
+  if (score > best){ best = score; store.set('best', best); }
+  totalFish += fish; store.set('fish', totalFish); fish = 0;
+  try {                                                   // таблица лидеров 'score' (создать в консоли Яндекс Игр)
+    if (ysdk && ysdk.leaderboards && ysdk.leaderboards.setScore) ysdk.leaderboards.setScore('score', best).catch(()=>{});
+    else if (ysdk && ysdk.getLeaderboards) ysdk.getLeaderboards().then(lb => lb.setLeaderboardScore('score', best)).catch(()=>{});
+  } catch(e){}
+  const place = 1 + foxes.filter(f => f !== player && f.best > score).length;
+  const cp = player.lastBank / BANK_EVERY;
+  document.getElementById('ovScore').textContent = score;
+  document.getElementById('ovPlace').textContent = 'Место: ' + place + ' из ' + foxes.length + (place === 1 ? ' 🏆' : '');
+  document.getElementById('ovBest').textContent = 'Рекорд: ' + best;
+  document.getElementById('ovFish').textContent = '🐟 Рыбок всего: ' + totalFish;
+  document.getElementById('btnRevive').textContent = TGA
+    ? (cp > 0 ? '▶ С метки ' + cp : '▶ Продолжить') + ' за ' + STARS_ITEMS.continue.stars + ' ⭐'
+    : (cp > 0 ? '▶ С метки ' + cp + ' за рекламу' : '▶ Продолжить за рекламу');
+  document.getElementById('over').classList.remove('hide');
+}
+function continueGame(){
+  lives = 1; respawn(player);
+  state = 'play'; gameplay(true);
+  document.getElementById('over').classList.add('hide');
+  toast(player.lastBank ? 'Продолжаем с метки ' + (player.lastBank / BANK_EVERY) : 'Продолжаем!', '#7fd3ff');
+}
+
+// ---------- Отрисовка: 3D-вид от спины песца ----------
+const LZ = 70, CAM_BACK = 2.3, CAM_H = 290, FOV = 170, VIEW_LANES = 16, FDL = FH / LH, TOP = 5;
+let camX = W/2;
+const horizon = () => H * .24;
+// rx — смещение по горизонтали от камеры, lp — позиция в рядах, h — высота над водой
+function P(rx, lp, h){
+  const dz = Math.max(8, (lp - cam) * LZ), s = FOV / dz;
+  return {x: W/2 + rx * s, y: horizon() + (CAM_H - h) * s, s};
+}
+const relX = x => wrapDx(camX, x);
+function eachCopy(rel, w, lp, fn){              // мир замкнут — рисуем копии слева и справа
+  for (let k = -3; k <= 3; k++){
+    const r = rel + k * W, a = P(r, lp, 0), b = P(r + w, lp, 0);
+    if (b.x < -40 || a.x > W + 40) continue;
+    fn(r);
+  }
+}
+function quad(a, b, c, d){ ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath(); }
+
+function rr(x,y,w,h,r){ ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x,y,w,h,r) : ctx.rect(x,y,w,h); }
+function drawFish(x, y, s=1){
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = '#ff9f2e';
+  ctx.beginPath(); ctx.ellipse(0, 0, 11, 6, 0, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(9,0); ctx.lineTo(17,-6); ctx.lineTo(17,6); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#3a2200'; ctx.beginPath(); ctx.arc(-5,-1.5,1.6,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+function drawHeart(x, y, s, fill){
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.beginPath(); ctx.moveTo(0, 6);
+  ctx.bezierCurveTo(-12, -2, -8, -12, 0, -5); ctx.bezierCurveTo(8, -12, 12, -2, 0, 6); ctx.closePath();
+  ctx.fillStyle = fill ? '#ff4d6d' : 'rgba(255,255,255,.18)'; ctx.fill();
+  ctx.strokeStyle = fill ? '#b3123a' : 'rgba(255,255,255,.4)'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.restore();
+}
+function drawCan(x, y, s){
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = 'rgba(79,209,255,.25)'; ctx.beginPath(); ctx.arc(0, 0, 17 + Math.sin(time*8)*2, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#2b6fd6'; rr(-7, -12, 14, 24, 3); ctx.fill();
+  ctx.fillStyle = '#c9d6e3'; rr(-7, -13, 14, 4, 2); ctx.fill(); rr(-7, 10, 14, 3, 1.5); ctx.fill();
+  ctx.fillStyle = '#ffd23c'; ctx.beginPath();
+  ctx.moveTo(2, -8); ctx.lineTo(-4, 1); ctx.lineTo(0, 1); ctx.lineTo(-2, 8); ctx.lineTo(4, -1); ctx.lineTo(0, -1); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+// ---------- Небо: звёзды, северное сияние, сопки ----------
+const STARS = Array.from({length: 70}, () => ({x: Math.random() * W * 2, y: Math.random(), r: Math.random() * 1.4 + .4, p: Math.random() * 6}));
+function drawSky(){
+  const hz = horizon();
+  const g = ctx.createLinearGradient(0, 0, 0, hz);
+  g.addColorStop(0, '#020c1a'); g.addColorStop(1, '#14406a');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, hz + 2);
+  for (const st of STARS){
+    const x = ((st.x - camX * .15) % (W * 2) + W * 2) % (W * 2) - W / 2;
+    ctx.globalAlpha = .45 + .45 * Math.sin(time * 2 + st.p);
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, st.y * hz * .85, st.r, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  const AUR = ['rgba(90,255,170,.13)', 'rgba(120,200,255,.10)', 'rgba(190,120,255,.08)'];
+  AUR.forEach((col, b) => {
+    ctx.fillStyle = col; ctx.beginPath();
+    for (let x = -10; x <= W + 10; x += 10){
+      const y = hz * (.22 + b * .13) + Math.sin(x * .014 + time * .35 + b * 2 - camX * .004) * 16;
+      x === -10 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    for (let x = W + 10; x >= -10; x -= 10){
+      const y = hz * (.22 + b * .13) + 26 + Math.sin(x * .02 + time * .3 + b) * 9 + Math.sin(x * .014 + time * .35 + b * 2 - camX * .004) * 16;
+      ctx.lineTo(x, y);
+    }
+    ctx.closePath(); ctx.fill();
+  });
+  drawMoon();
+  ctx.fillStyle = '#0b2741'; ctx.beginPath(); ctx.moveTo(0, hz + 2);   // далёкие сопки
+  for (let x = 0; x <= W; x += 8){
+    const t = x + camX * .3;
+    ctx.lineTo(x, hz - 10 - Math.abs(Math.sin(t * .011)) * 22 - Math.sin(t * .031) * 6);
+  }
+  ctx.lineTo(W, hz + 2); ctx.closePath(); ctx.fill();
+}
+function drawWater(){
+  const hz = horizon(), g = ctx.createLinearGradient(0, hz, 0, H);
+  g.addColorStop(0, '#1b4f78'); g.addColorStop(.25, '#0f4470'); g.addColorStop(1, '#0c3d66');
+  ctx.fillStyle = g; ctx.fillRect(0, hz, W, H - hz);
+}
+
+// ---------- Ряды: берега и льдины ----------
+function drawTree(p){                                  // новогодняя ёлка: ярусы, гирлянда, звезда
+  const s = p.s, x = p.x, y = p.y;
+  for (let k = 0; k < 3; k++){
+    const top = y - (64 - k * 16) * s, base = y - (30 - k * 14) * s, hw = (12 + k * 6) * s;
+    ctx.fillStyle = k % 2 ? '#1f6a4f' : '#18563f';
+    ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x - hw, base); ctx.lineTo(x + hw, base); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    ctx.beginPath(); ctx.moveTo(x - hw, base); ctx.lineTo(x + hw, base); ctx.lineTo(x + hw * .7, base - 3 * s); ctx.lineTo(x - hw * .7, base - 3 * s); ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = '#6b4226'; ctx.fillRect(x - 3 * s, y - 2 * s, 6 * s, 4 * s);
+  const LIGHTS = ['#ff4d6d', '#ffd23c', '#4fd1ff', '#5dff9a', '#c77dff'];
+  for (let j = 0; j < 9; j++){
+    const ly = y - (20 + j * 5) * s, lx = x + Math.sin(j * 2.1) * (22 - j * 2.2) * s;
+    ctx.globalAlpha = .55 + .45 * Math.sin(time * 5 + j * 1.7);
+    ctx.fillStyle = LIGHTS[j % LIGHTS.length]; ctx.beginPath(); ctx.arc(lx, ly, Math.max(1, 2.6 * s), 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1; ctx.fillStyle = '#ffd23c';                                                   // звезда
+  ctx.beginPath();
+  for (let j = 0; j < 10; j++){ const a = -Math.PI / 2 + j * Math.PI / 5, rr2 = (j % 2 ? 3 : 7) * s; ctx.lineTo(x + Math.cos(a) * rr2, y - 66 * s + Math.sin(a) * rr2); }
+  ctx.closePath(); ctx.fill();
+}
+function drawFlag(p, i){
+  const s = p.s, got = player && i <= topCheckpoint;
+  ctx.strokeStyle = '#5a4636'; ctx.lineWidth = Math.max(1, 3*s);
+  ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x, p.y - 60*s); ctx.stroke();
+  ctx.fillStyle = i === 0 ? '#7fd3ff' : got ? '#ffb43c' : '#9fb4c8';
+  ctx.beginPath(); ctx.moveTo(p.x, p.y - 60*s); ctx.lineTo(p.x + 36*s, p.y - (50 - Math.sin(time*4 + i)*2)*s); ctx.lineTo(p.x, p.y - 40*s); ctx.closePath(); ctx.fill();
+  if (s > .35){
+    ctx.fillStyle = '#3a2a1a'; ctx.font = `700 ${Math.round(12*s)}px system-ui,sans-serif`; ctx.textAlign = 'left';
+    ctx.fillText(i === 0 ? 'СТАРТ' : 'МЕТКА ' + (i / BANK_EVERY), p.x + 5*s, p.y - 4*s);
+  }
+}
+// Льдина как плавучее тело: неровный контур, покачивание, осадка под весом, подводная часть
+const FLOE_TINTS = [['#ffd3e6','#d98fb0'],['#cff5df','#7fc4a0'],['#e2d8ff','#a291d6'],['#fff1bd','#d4b85e'],['#d1eaff','#6fa2c8'],['#ffdcc8','#d99a78']];
+function floeLift(fl){
+  const flip = fl.flipT > 0 ? -(1 - fl.flipT / FLIP_T) * 24 : 0;
+  return Math.sin(time * 1.6 + (fl.ph || 0)) * 1.6 + (fl.dip || 0) + flip;
+}
+function floeTilt(fl){
+  if (fl.flipT > 0) return -fl.flipDir * (.35 + (1 - fl.flipT / FLIP_T) * 1.6);   // минус: тяжёлая сторона уходит вниз
+  return Math.sin(time * 1.1 + (fl.ph || 0) * 1.7) * .035 - (fl.bal || 0) * .35;
+}
+const floeHeightAt = (fl, x) => floeLift(fl) + (floeU(fl, x) - .5) * fl.w * floeTilt(fl);
+function shapePath(fl, X, i, h, sc, du, dv){
+  const z0 = i - FDL/2, tilt = floeTilt(fl);
+  ctx.beginPath();
+  fl.shape.forEach(([u0, v0], k) => {
+    const u = .5 + (u0 - .5) * sc + (du || 0), v = .5 + (v0 - .5) * sc + (dv || 0);
+    const p = P(X + u * fl.w, z0 + v * FDL, h + (u - .5) * fl.w * tilt);
+    k ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y);
+  });
+  ctx.closePath();
+}
+function drawFloe3D(fl, r, i){
+  const z0 = i - FDL/2, z1 = i + FDL/2;
+  if (!fl.shape){ fl.shape = makeShape(); fl.ph = rnd(0, 6); }
+  if (fl.broken){                                   // обломки расходятся и тонут
+    if (fl.brokeT <= 0) return;
+    const k = 1 - fl.brokeT / .7;
+    ctx.globalAlpha = 1 - k; ctx.fillStyle = '#bfe3f7';
+    for (let j = 0; j < 3; j++){
+      shapePath(fl, r, i, TOP - k * 16, .38, (j - 1) * (.32 + k * .2), (j % 2 ? .15 : -.12)); ctx.fill();
+    }
+    ctx.globalAlpha = 1; return;
+  }
+  const X = r + (fl.thin && fl.crack > 0 ? Math.sin(time * 55) * fl.crack * 2.5 : 0);
+  const lift = floeLift(fl), sAt = P(X, i, 0).s;
+  // подводная часть, видна сквозь воду
+  ctx.fillStyle = fl.thin ? 'rgba(140,200,235,.12)' : 'rgba(140,205,240,.22)';
+  shapePath(fl, X, i, -16 + lift, 1.06); ctx.fill();
+  // пена по ватерлинии
+  ctx.strokeStyle = `rgba(230,248,255,${.45 + .2 * Math.sin(time * 3 + fl.ph)})`;
+  ctx.lineWidth = Math.max(1, 3 * sAt);
+  shapePath(fl, X, i, 0, 1.07); ctx.stroke();
+  // толщина льдины (видна снизу-спереди)
+  if (fl.tint === undefined) fl.tint = Math.floor(Math.random() * FLOE_TINTS.length);
+  const tint = FLOE_TINTS[fl.tint];
+  ctx.fillStyle = fl.thin ? 'rgba(110,170,210,.5)' : tint[1];
+  shapePath(fl, X, i, -3 + lift, 1); ctx.fill();
+  // верхняя поверхность
+  ctx.fillStyle = fl.thin ? 'rgba(200,236,255,.58)' : tint[0];
+  shapePath(fl, X, i, TOP + lift, 1); ctx.fill();
+  if (!fl.thin){
+    ctx.fillStyle = '#f7fcff';                        // снежная шапка
+    shapePath(fl, X, i, TOP + lift + .5, .7, -.04, .08); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.95)';
+    shapePath(fl, X, i, TOP + lift + 1, .32, .1, .18); ctx.fill();
+  }
+  ctx.strokeStyle = fl.thin ? 'rgba(255,255,255,.7)' : 'rgba(160,200,230,.8)';
+  ctx.lineWidth = Math.max(.8, 1.4 * sAt);
+  shapePath(fl, X, i, TOP + lift, 1); ctx.stroke();
+  if (fl.thin){
+    const n = 1 + Math.min(3, Math.floor(fl.crack * 4));
+    ctx.strokeStyle = fl.crack > .6 ? 'rgba(20,60,100,.95)' : 'rgba(50,100,140,.75)';
+    ctx.lineWidth = Math.max(.8, (1.2 + fl.crack * 1.3) * sAt);
+    for (let j = 0; j < n; j++){
+      const pts = fl.cracks[j]; ctx.beginPath();
+      pts.forEach(([px, py], q) => { const p = P(X + px, z0 + (py / FH) * FDL, TOP + lift); q ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); });
+      ctx.stroke();
+    }
+    return;
+  }
+  if (fl.item){
+    const p = P(X + fl.w/2, i, TOP + lift), bob = Math.sin(time*4 + fl.x*.05) * 3 * p.s;
+    if (fl.item === 'fish') drawFish(p.x, p.y - 12*p.s + bob, p.s * 1.2);
+    else if (fl.item === 'drink') drawCan(p.x, p.y - 16*p.s + bob, p.s * 1.2);
+    else if (fl.item === 'heart') drawHeart(p.x, p.y - 16*p.s + bob, p.s * 1.6, true);
+  }
+}
+function drawLane3D(i){
+  if ((i + .5 - cam) * LZ < 8) return;
+  const L = lane(i);
+  if (L.bank){
+    const n = P(0, i - .5, 0), f = P(0, i + .5, 0);
+    ctx.fillStyle = '#e9f3fb'; ctx.fillRect(0, f.y, W, n.y - f.y);
+    ctx.fillStyle = '#bcd3e4'; ctx.fillRect(0, n.y, W, Math.max(2, 7 * n.s));
+    for (const tx of L.trees) eachCopy(relX(tx), 0, i + .2, r => drawTree(P(r, i + .2, 0)));
+    if (i >= 0) eachCopy(relX(92), 0, i, r => drawFlag(P(r, i, 0), i));
+    return;
+  }
+  ctx.strokeStyle = 'rgba(170,220,255,.22)';
+  for (let k = 0; k < 5; k++){
+    const wx = mod(k * 97 + L.dir * time * L.speed * .5 + L.phase * 40), lp = i + (k % 2 ? .3 : -.3);
+    eachCopy(relX(wx), 24, lp, r => {
+      const a = P(r, lp, 0), b = P(r + 24, lp, 0);
+      ctx.lineWidth = Math.max(1, 2 * a.s);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo((a.x + b.x)/2, a.y - 4*a.s, b.x, b.y); ctx.stroke();
+    });
+  }
+  for (const fl of L.floes) eachCopy(relX(fl.x), fl.w, i, r => {
+    ctx.globalAlpha = fl.fadeIn > 0 ? 1 - fl.fadeIn / .6 : fl.flipT > 0 ? Math.min(1, .15 + fl.flipT / FLIP_T) : 1;
+    drawFloe3D(fl, r, i);
+    ctx.globalAlpha = 1;
+  });
+}
+
+// ---------- Персонажи (вид со спины) ----------
+function drawFoxBack(look){
+  ctx.strokeStyle = look.line; ctx.lineWidth = 2; ctx.fillStyle = look.body;
+  ctx.beginPath(); ctx.ellipse(-6, -2, 5, 3.5, 0, 0, Math.PI*2); ctx.ellipse(6, -2, 5, 3.5, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(0, -17, 14, 15, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();               // тело
+  ctx.beginPath(); ctx.ellipse(13, -16, 8, 17, .55 + Math.sin(time * 6) * .12, 0, Math.PI*2); ctx.fill(); ctx.stroke(); // хвост
+  ctx.beginPath(); ctx.moveTo(-11, -42); ctx.lineTo(-9, -60); ctx.lineTo(-2, -47); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(11, -42); ctx.lineTo(9, -60); ctx.lineTo(2, -47); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, -38, 12, 0, Math.PI*2); ctx.fill(); ctx.stroke();                           // голова
+  ctx.strokeStyle = 'rgba(0,0,0,.12)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(0, -36, 7, .3, Math.PI - .3); ctx.stroke();                                      // мех на затылке
+}
+function drawFoxSide(look, moving){                 // вид сбоку, мордой вправо
+  const run = moving ? Math.sin(time * 22) : 0;
+  ctx.strokeStyle = look.line; ctx.lineWidth = 2; ctx.fillStyle = look.body;
+  ctx.beginPath(); ctx.ellipse(-22, -22, 8, 16, -.9 + Math.sin(time * 6) * .15, 0, Math.PI*2); ctx.fill(); ctx.stroke(); // хвост
+  for (const [lx, ph] of [[-10, 1], [-5, -1], [7, -1], [12, 1]]){                                         // лапы
+    const sw = run * ph * 5;
+    ctx.beginPath(); ctx.moveTo(lx, -10); ctx.lineTo(lx + sw, 0); ctx.lineWidth = 5; ctx.strokeStyle = look.line; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(lx, -10); ctx.lineTo(lx + sw, -1); ctx.lineWidth = 3; ctx.strokeStyle = look.body; ctx.stroke();
+  }
+  ctx.lineWidth = 2; ctx.strokeStyle = look.line;
+  ctx.beginPath(); ctx.ellipse(0, -16 + Math.abs(run) * 1.5, 18, 10, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();   // тело
+  ctx.beginPath(); ctx.moveTo(12, -42); ctx.lineTo(13, -56); ctx.lineTo(20, -43); ctx.closePath(); ctx.fill(); ctx.stroke(); // ухо
+  ctx.beginPath(); ctx.arc(16, -32, 10, 0, Math.PI*2); ctx.fill(); ctx.stroke();                                      // голова
+  ctx.beginPath(); ctx.moveTo(22, -36); ctx.quadraticCurveTo(33, -31, 31, -28); ctx.lineTo(22, -26); ctx.closePath(); ctx.fill(); ctx.stroke(); // морда
+  ctx.fillStyle = '#16283a';
+  ctx.beginPath(); ctx.arc(31, -29, 2.2, 0, Math.PI*2); ctx.fill();                                                   // нос
+  ctx.beginPath(); ctx.arc(19, -34, 2, 0, Math.PI*2); ctx.fill();                                                     // глаз
+}
+function drawFoxPose(look, t, moving){               // поворот без сплющивания: части тела плавно переезжают со спины в профиль
+  const a = Math.min(1, Math.abs(t)), d = Math.sign(t) || 1, e = a * a * (3 - 2 * a);
+  const lp = (p, q) => p + (q - p) * e, run = moving ? Math.sin(time * 22) : 0;
+  const wag = Math.sin(time * 6);
+  const tail = () => {
+    ctx.strokeStyle = look.line; ctx.lineWidth = 2; ctx.fillStyle = look.body;
+    ctx.beginPath(); ctx.ellipse(lp(13, -22) * d, lp(-16, -22), 8, lp(17, 16), (lp(.55, -.9) + wag * .13) * d, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  };
+  if (e > .5) tail();                                   // в профиль хвост за телом
+  [[-7, -10], [-5, -5], [5, 7], [7, 12]].forEach(([bx, sx], j) => {            // лапы: со спины пары, в профиль четыре
+    const lx = lp(bx, sx) * d, sw = run * (j % 3 === 0 ? 1 : -1) * 5 * Math.max(.3, e);
+    ctx.beginPath(); ctx.moveTo(lx, -10); ctx.lineTo(lx + sw, 0); ctx.lineWidth = 5; ctx.strokeStyle = look.line; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(lx, -10); ctx.lineTo(lx + sw, -1); ctx.lineWidth = 3; ctx.strokeStyle = look.body; ctx.stroke();
+  });
+  ctx.lineWidth = 2; ctx.strokeStyle = look.line; ctx.fillStyle = look.body;
+  ctx.beginPath(); ctx.ellipse(0, lp(-17, -16) + Math.abs(run) * 1.5, lp(14, 18), lp(15, 10.5), 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  if (e <= .5) tail();                                  // со спины хвост виден поверх
+  const hx = lp(0, 16) * d, hy = lp(-38, -32), hr = lp(12, 10.5);
+  const B = [[-11, -4], [-9, -22], [-2, -9]], Sd = [[-4, -10], [-3, -24], [4, -11]];
+  const ears = [
+    B.map((p, j) => [lp(p[0], Sd[j][0] - 6), lp(p[1], Sd[j][1] + 1)]),            // дальнее ухо
+    B.map((p, j) => [lp(-p[0], Sd[j][0]), lp(p[1], Sd[j][1])])                      // ближнее ухо
+  ];
+  for (const ear of ears){
+    ctx.beginPath(); ear.forEach(([x, y], j) => { const X = hx + x * d, Y = hy + y; j ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  ctx.beginPath(); ctx.arc(hx, hy, hr, 0, Math.PI*2); ctx.fill(); ctx.stroke();   // голова
+  if (look.hat){                                        // шапка Санты
+    ctx.fillStyle = '#d62828'; ctx.beginPath();
+    ctx.moveTo(hx - hr, hy - hr * .45); ctx.quadraticCurveTo(hx - d * 2, hy - hr * 2.6, hx - d * hr * 1.3, hy - hr * 1.9); ctx.lineTo(hx + hr, hy - hr * .45); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(hx, hy - hr * .45, hr * 1.05, hr * .28, 0, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(hx - d * hr * 1.3, hy - hr * 1.9, hr * .3, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = look.body; ctx.strokeStyle = look.line; ctx.lineWidth = 2;
+  }
+  const k = Math.max(0, (e - .2) / .8);
+  if (k > 0){                                           // морда «выезжает» из-за головы
+    ctx.beginPath(); ctx.ellipse(hx + d * (6 + 6 * k), hy + 3, 3 + 6 * k, 3 + 2 * k, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#16283a';
+    ctx.beginPath(); ctx.arc(hx + d * (8 + 8 * k), hy + 2, 1.2 + 1.2 * k, 0, Math.PI*2); ctx.fill();
+    ctx.globalAlpha = k; ctx.beginPath(); ctx.arc(hx + d * 4, hy - 2, 2, 0, Math.PI*2); ctx.fill(); ctx.globalAlpha = 1;
+  }
+  if (e < 1){ ctx.strokeStyle = `rgba(0,0,0,${.12 * (1 - e)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(hx, hy + 2, 7, .3, Math.PI - .3); ctx.stroke(); }
+}
+function drawFoxTurned(f){ drawFoxPose(f, f.turn || 0, f.moving); }
+function drawBoard3D(p, dir){
+  ctx.save(); ctx.translate(p.x, p.y); ctx.scale(p.s * 1.1, p.s * 1.1);
+  ctx.strokeStyle = 'rgba(220,245,255,.65)'; ctx.lineWidth = 2;
+  for (let j = 1; j <= 3; j++){
+    ctx.beginPath(); ctx.moveTo(-dir * (16 + j * 9), -2 + j); ctx.lineTo(-dir * (24 + j * 9), 2 + j * 2); ctx.stroke();
+  }
+  ctx.fillStyle = '#ffcf3c'; ctx.strokeStyle = '#b5770e';
+  ctx.beginPath(); ctx.ellipse(0, -2, 15, 10, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ff5a3c'; ctx.fillRect(-2, -11, 4, 18);
+  ctx.restore();
+}
+function drawDrowning3D(f, p){
+  const k = 1 - f.deadT / DEATH_T;
+  ctx.save(); ctx.translate(p.x, p.y); ctx.scale(p.s * 1.1, p.s * 1.1);
+  ctx.fillStyle = `rgba(3,25,45,${.55 * (1 - k)})`;
+  ctx.beginPath(); ctx.ellipse(0, 0, 20 + k*10, 7 + k*3, 0, 0, Math.PI*2); ctx.fill();
+  if (k < .75){
+    ctx.save(); ctx.beginPath(); ctx.rect(-80, -300, 160, 300); ctx.clip();
+    ctx.translate(Math.sin(time*30) * (1 - k) * 3, k * 75); drawFoxBack(f);
+    ctx.restore();
+    ctx.fillStyle = 'rgba(15,76,122,.9)'; ctx.beginPath(); ctx.ellipse(0, 0, 22, 6, 0, 0, Math.PI*2); ctx.fill();
+  }
+  for (let j = 0; j < 3; j++){
+    const r = k * 1.4 - j * .28; if (r <= 0 || r >= 1) continue;
+    const rx = 14 + r * 60;
+    ctx.strokeStyle = `rgba(210,240,255,${(1 - r) * .85})`; ctx.lineWidth = 2.5 - r * 1.5;
+    ctx.beginPath(); ctx.ellipse(0, 0, rx, rx * .32, 0, 0, Math.PI*2); ctx.stroke();
+  }
+  if (k > .35){
+    for (let j = 0; j < 5; j++){
+      const b = ((k - .35) * 2.2 + j * .21) % 1;
+      ctx.fillStyle = `rgba(220,245,255,${(1 - b) * .8})`;
+      ctx.beginPath(); ctx.arc(Math.sin(j * 2.3 + time * 6) * 9, -b * 26, 2 + (j % 3), 0, Math.PI*2); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+function drawLandingMark(f, r){                 // кольцо там, куда песец приземлится: зелёное — лёд, красное — вода
+  const rem = (1 - f.t) * f.jt, px = f.x + f.vx * rem, N = lane(f.lane + 1);
+  let col = '#ff5a5a';
+  if (N.bank || N.floes.some(fl => !fl.broken && !(fl.flipT > 0) && covers(fl, mod(px - N.dir * N.speed * rem)))) col = '#5dff9a';
+  else if (f.boost > rem) col = '#4fd1ff';
+  const p = P(r + (px - f.x), f.lane + 1, TOP), pulse = 1 + .1 * Math.sin(time * 18);
+  ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.5, 3 * p.s); ctx.globalAlpha = .85;
+  ctx.beginPath(); ctx.ellipse(p.x, p.y, 16 * p.s * pulse, 6 * p.s * pulse, 0, 0, Math.PI*2); ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+function drawFox3D(f){
+  const lp = f.lane + (f.jumping ? f.t : 0), jh = f.jumping ? 4 * JH * f.t * (1 - f.t) : 0;   // парабола, как у брошенного тела
+  if (lp - cam < .3) return;
+  const rel = relX(f.x);
+  for (let k = -1; k <= 1; k++){
+    const base = f.surf || !f.alive ? 0 : TOP + (f.floe ? floeHeightAt(f.floe, f.x) : 0);
+    const r = rel + k * W, ground = P(r, lp, base);
+    if (ground.x < -60 || ground.x > W + 60) continue;
+    if (!f.alive){ drawDrowning3D(f, ground); continue; }
+    const p = P(r, lp, base + jh), s = p.s * 1.1;
+    const blink = f.boost > 0 && f.boost < 2 && Math.sin(time * 25) < 0;
+    if (f.surf){ if (!blink) drawBoard3D(ground, lane(f.lane).dir || 1); }
+    else {
+      ctx.fillStyle = 'rgba(0,30,60,.28)';
+      ctx.beginPath(); ctx.ellipse(ground.x, ground.y, 17 * ground.s / (1 + jh / 120), 6 * ground.s, 0, 0, Math.PI*2); ctx.fill();
+    }
+    const bob = f.surf ? Math.sin(time * 6) * 2 * s : 0;
+    if (f.boost > 0){
+      ctx.fillStyle = `rgba(79,209,255,${.22 + .1 * Math.sin(time * 12)})`;
+      ctx.beginPath(); ctx.arc(p.x, p.y - 30 * s + bob, 36 * s, 0, Math.PI*2); ctx.fill();
+    }
+    let sx = 1, sy = 1;
+    if (f.jumping){ sy = 1 + .1 * Math.abs(1 - 2 * f.t); sx = 1 / sy; }          // вытягивается в полёте
+    else if (f.squash > 0){ const q = f.squash / .16; sy = 1 - .22 * q; sx = 1 + .18 * q; } // сплющивается при приземлении
+    if (f === player && f.jumping && k === 0) drawLandingMark(f, r);
+    const lean = f.floe && !f.jumping ? (f.floe.bal || 0) * .3 : 0;
+    ctx.save(); ctx.translate(p.x, p.y + bob); ctx.rotate(lean); ctx.scale(s * sx, s * sy); drawFoxTurned(f); ctx.restore();
+    if (f === player && f.floe && !f.floe.thin && Math.abs(f.floe.bal) > .2 && k === 0){   // шкала равновесия над головой
+      const b = f.floe.bal, bw = 56 * s, by = p.y - 92 * s;
+      ctx.fillStyle = 'rgba(0,20,40,.6)'; rr(p.x - bw/2, by, bw, 8 * s, 4 * s); ctx.fill();
+      ctx.fillStyle = 'rgba(93,255,154,.5)'; ctx.fillRect(p.x - bw * .15, by, bw * .3, 8 * s);
+      ctx.fillStyle = Math.abs(b) > .65 ? '#ff5a5a' : Math.abs(b) > .4 ? '#ffd23c' : '#5dff9a';
+      ctx.beginPath(); ctx.arc(p.x + b * bw / 2, by + 4 * s, 6 * s, 0, Math.PI * 2); ctx.fill();
+    }
+    if (f.isBot && s > .3){
+      const fs = Math.max(9, Math.round(12 * Math.min(1.2, s)));
+      ctx.font = `700 ${fs}px system-ui,sans-serif`; ctx.textAlign = 'center';
+      const tw = ctx.measureText(f.name).width + 10;
+      ctx.fillStyle = 'rgba(0,20,40,.55)'; rr(p.x - tw/2, p.y - 82*s - fs, tw, fs + 5, 6); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.fillText(f.name, p.x, p.y - 82*s);
+    }
+  }
+}
+function drawBearBody(swim){                            // медведь со спины: косолапая походка, дыхание, живая голова
+  const g = bear.pos * Math.PI * 2 * 1.3 + (bear.wait > 0 ? 0 : time * .5);   // фаза шага привязана к пройденному пути
+  const step = Math.sin(g), sway = step * .09, breathe = 1 + Math.sin(time * 2.4) * .025;
+  const look = Math.sin(time * .8) > .7 ? Math.sin(time * .8 * 3) * 6 : 0;     // иногда поворачивает голову
+  const C = {fur:'#f5f1e4', shade:'#ddd5bf', line:'#b8b09c', pad:'#3a3330'};
+  ctx.lineWidth = 2.5; ctx.strokeStyle = C.line;
+  if (!swim){
+    ctx.fillStyle = 'rgba(0,30,60,.25)'; ctx.beginPath(); ctx.ellipse(0, 2, 36, 9, 0, 0, Math.PI*2); ctx.fill();
+    for (const side of [-1, 1]){                                                // задние лапы: косолапо, носками внутрь
+      const lift = Math.max(0, step * side) * 9, px = side * 15, py = -lift;
+      ctx.fillStyle = C.fur;
+      ctx.beginPath(); ctx.ellipse(px, py - 10, 10, 14, side * .15, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+      ctx.save(); ctx.translate(px - side * 2, py); ctx.rotate(-side * .45);
+      ctx.beginPath(); ctx.ellipse(0, 0, 11, 6, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+      if (lift > 2){                                                             // поднятая лапа показывает тёмные подушечки
+        ctx.fillStyle = C.pad; ctx.beginPath(); ctx.ellipse(0, 1, 6, 3, 0, 0, Math.PI*2); ctx.fill();
+        for (let t = -1; t <= 1; t++){ ctx.beginPath(); ctx.arc(t * 4, -3, 1.6, 0, Math.PI*2); ctx.fill(); }
+      }
+      ctx.restore();
+    }
+  }
+  ctx.save(); ctx.translate(0, -Math.abs(step) * 3); ctx.rotate(sway); ctx.scale(1, breathe);
+  ctx.strokeStyle = C.line; ctx.fillStyle = C.fur;
+  ctx.beginPath(); ctx.ellipse(0, -32, 33, 29, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();     // спина
+  ctx.fillStyle = C.shade; ctx.beginPath(); ctx.ellipse(0, -20, 26, 12, 0, 0, Math.PI); ctx.fill();
+  ctx.fillStyle = C.fur; ctx.beginPath(); ctx.arc(0, -14, 5, 0, Math.PI*2); ctx.fill(); ctx.stroke(); // хвостик
+  ctx.strokeStyle = 'rgba(150,140,115,.35)'; ctx.lineWidth = 1.5;                               // шерсть
+  for (let k = 0; k < 6; k++){ const fx = -20 + k * 8; ctx.beginPath(); ctx.moveTo(fx, -50 + (k % 2) * 4); ctx.lineTo(fx + 3, -42 + (k % 2) * 4); ctx.stroke(); }
+  if (swim){                                                                    // гребёт передними лапами
+    for (const side of [-1, 1]){
+      const r = Math.sin(g + (side > 0 ? Math.PI : 0)), ax = side * (30 + r * 6), ay = -18 - Math.max(0, r) * 14;
+      ctx.fillStyle = C.fur; ctx.strokeStyle = C.line; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.ellipse(ax, ay, 8, 11, side * (.6 + r * .3), 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    }
+  }
+  ctx.restore();
+  const hb = -Math.abs(step) * 3 + Math.cos(g) * 1.5;                           // голова качается в такт шагу
+  ctx.save(); ctx.translate(look + sway * 20, hb);
+  ctx.strokeStyle = C.line; ctx.lineWidth = 2.5; ctx.fillStyle = C.fur;
+  const tw = Math.sin(time * 9) > .96 ? .35 : 0;                                // уши подёргиваются
+  ctx.save(); ctx.translate(-13, -75); ctx.rotate(-tw); ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI*2); ctx.fill(); ctx.stroke(); ctx.restore();
+  ctx.save(); ctx.translate(13, -75); ctx.rotate(tw); ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI*2); ctx.fill(); ctx.stroke(); ctx.restore();
+  ctx.beginPath(); ctx.arc(0, -62, 18, 0, Math.PI*2); ctx.fill(); ctx.stroke();                  // голова
+  if (look){                                                                    // в повороте виден кончик морды
+    ctx.fillStyle = '#e6dfcb'; ctx.beginPath(); ctx.ellipse(Math.sign(look) * 17, -58, 7, 6, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#1b1b1f'; ctx.beginPath(); ctx.arc(Math.sign(look) * 22, -59, 2.5, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+  if (swim){                                                                    // вода по плечи и брызги от гребков
+    ctx.fillStyle = 'rgba(15,70,115,.92)'; ctx.fillRect(-50, -14, 100, 22);
+    ctx.strokeStyle = 'rgba(220,245,255,.8)'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.ellipse(0, -14, 42 + Math.sin(time*5)*3, 8, 0, 0, Math.PI*2); ctx.stroke();
+    for (const side of [-1, 1]){
+      const r = Math.max(0, Math.sin(g + (side > 0 ? Math.PI : 0)));
+      ctx.fillStyle = `rgba(230,248,255,${r * .9})`;
+      for (let k = 0; k < 3; k++){ ctx.beginPath(); ctx.arc(side * (34 + k * 5), -18 - r * (6 + k * 5), 2.5 - k * .5, 0, Math.PI*2); ctx.fill(); }
+    }
+  }
+}
+function drawBear3D(){
+  if (bear.wait > 0 || bear.pos - cam < .3) return;
+  const swim = !lane(Math.round(bear.pos)).bank, rel = relX(bear.x);
+  for (let k = -1; k <= 1; k++){
+    const p = P(rel + k * W, bear.pos, 0);
+    if (p.x < -90 || p.x > W + 90) continue;
+    ctx.save(); ctx.translate(p.x, p.y); ctx.scale(p.s * 1.25, p.s * 1.25);
+    drawBearBody(swim);
+    ctx.restore();
+  }
+}
+// ---------- Частицы (в координатах мира) ----------
+function drawParts(){
+  for (const q of parts){
+    if (q.lp - cam < .3) continue;
+    const p = P(relX(q.x), q.lp, q.h);
+    ctx.globalAlpha = Math.max(0, q.life / q.max); ctx.fillStyle = q.color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(1, q.r * p.s), 0, Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ---------- Интерфейс ----------
+function drawBearHUD(){
+  if (bear.wait > 0) return;
+  const d = player.lane - bear.pos;
+  if (d < 2.5){
+    const g = ctx.createLinearGradient(0, H, 0, H - 170);
+    g.addColorStop(0, `rgba(255,60,40,${(.45 * (1 - d / 2.5)) * (.75 + .25 * Math.sin(time * 10))})`);
+    g.addColorStop(1, 'rgba(255,60,40,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, H - 170, W, 170);
+  }
+  if (bear.pos - cam < .3){
+    const ix = Math.max(36, Math.min(W - 36, W/2 + relX(bear.x) * .8));
+    ctx.fillStyle = 'rgba(120,20,10,.78)'; rr(ix - 32, H - 36, 64, 26, 13); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = '700 15px system-ui,sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('🐻 ' + Math.ceil(d), ix, H - 17);
+  }
+}
+function drawHUD(){
+  ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowOffsetY = 3;
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = '800 44px system-ui,sans-serif';
+  ctx.fillText(player.best, W/2, 60);
+  ctx.font = '700 20px system-ui,sans-serif'; ctx.textAlign = 'right';
+  ctx.fillText(fish, W - 16, 38);
+  ctx.shadowColor = 'transparent'; ctx.shadowOffsetY = 0;
+  drawFish(W - 52 - String(fish).length * 6, 31, .9);
+  ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = '600 11px system-ui,sans-serif'; ctx.textAlign = 'right';
+  ctx.fillText('до ❤: ' + (FISH_PER_LIFE - fishLife), W - 16, 56);
+  for (let j = 0; j < MAX_LIVES; j++) drawHeart(26 + j * 26, 32, 1.25, j < lives);
+  if (player.boost > 0){
+    const k = player.boost / BOOST_T, bx = W/2 - 60, by = 76;
+    ctx.fillStyle = 'rgba(0,20,40,.5)'; rr(bx, by, 120, 12, 6); ctx.fill();
+    ctx.fillStyle = player.boost < 2 ? '#ff6b4a' : '#4fd1ff'; rr(bx, by, 120 * k, 12, 6); ctx.fill();
+    drawCan(bx - 14, by + 6, .6);
+  }
+  const rows = [...foxes].sort((a, b) => b.best - a.best);
+  ctx.fillStyle = 'rgba(0,20,40,.45)'; rr(8, 50, 112, rows.length * 17 + 8, 8); ctx.fill();
+  rows.forEach((f, j) => {
+    const ry = 66 + j * 17;
+    ctx.fillStyle = f.body; ctx.beginPath(); ctx.arc(20, ry - 4, 5, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = f.line; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.font = (f === player ? '800 ' : '500 ') + '12px system-ui,sans-serif';
+    ctx.fillText((j + 1) + '. ' + f.name, 30, ry);
+    ctx.textAlign = 'right'; ctx.fillText(f.best, 112, ry);
+  });
+  for (const f of foxes){                                         // соперники вне поля зрения
+    if (f === player) continue;
+    const rl = f.lane - cam, d = f.lane - player.lane;
+    if (rl >= .3 && rl <= VIEW_LANES - 1) continue;
+    const top = rl > VIEW_LANES - 1, iy = top ? 150 : H - 50;
+    const ix = Math.max(20, Math.min(W - 20, W/2 + relX(f.x) * .8));
+    ctx.fillStyle = f.body; ctx.strokeStyle = f.line; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    if (top){ ctx.moveTo(ix, iy - 10); ctx.lineTo(ix - 8, iy + 2); ctx.lineTo(ix + 8, iy + 2); }
+    else { ctx.moveTo(ix, iy + 8); ctx.lineTo(ix - 8, iy - 4); ctx.lineTo(ix + 8, iy - 4); }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = '700 11px system-ui,sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText((d > 0 ? '+' : '') + d, ix, top ? iy + 15 : iy - 8);
+  }
+  toasts.forEach((t, j) => {
+    const a = Math.min(1, t.t / .4), ty = H * .36 - j * 32 - (1.8 - t.t) * 20;
+    ctx.globalAlpha = a; ctx.font = '800 24px system-ui,sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillText(t.text, W/2 + 2, ty + 2);
+    ctx.fillStyle = t.color; ctx.fillText(t.text, W/2, ty);
+    ctx.globalAlpha = 1;
+  });
+}
+
+function draw(){
+  ctx.setTransform(S*DPR, 0, 0, S*DPR, 0, 0);
+  if (shakeT > 0){ const a = shakeT / .45 * 7; ctx.translate(rnd(-a, a), rnd(-a, a)); }   // тряска от удара медведя
+  drawSky(); drawSanta(); drawWater();
+  const lo = Math.floor(cam), hi = Math.ceil(cam) + VIEW_LANES;
+  const ents = [];
+  if (player && state !== 'menu'){
+    for (const f of foxes) ents.push({lp: f.lane + (f.jumping ? f.t : 0), fn: () => drawFox3D(f)});
+    ents.push({lp: bear.pos, fn: drawBear3D});
+    ents.sort((a, b) => b.lp - a.lp);
+  }
+  for (let i = hi; i >= lo; i--){                     // от дальних рядов к ближним
+    drawLane3D(i);
+    for (const e of ents) if (Math.round(e.lp) === i) e.fn();
+  }
+  const hz = horizon(), fog = ctx.createLinearGradient(0, hz - 4, 0, hz + H * .1);
+  fog.addColorStop(0, 'rgba(27,79,120,.95)'); fog.addColorStop(1, 'rgba(27,79,120,0)');
+  ctx.fillStyle = fog; ctx.fillRect(0, hz - 4, W, H * .1 + 4);
+  drawParts(); drawSnow(); drawConfetti();
+  if (hurtT > 0){                                       // красный экран: медведь поймал
+    const k = hurtT / HURT_T;
+    ctx.fillStyle = `rgba(200,20,20,${.32 * k})`; ctx.fillRect(-10, -10, W + 20, H + 20);
+    const v = ctx.createRadialGradient(W/2, H/2, H * .2, W/2, H/2, H * .75);
+    v.addColorStop(0, 'rgba(120,0,0,0)'); v.addColorStop(1, `rgba(120,0,0,${.6 * k})`);
+    ctx.fillStyle = v; ctx.fillRect(-10, -10, W + 20, H + 20);
+  }
+  if (player && state === 'play'){ drawBearHUD(); drawHUD(); }
+}
+
+// ---------- Праздник на метке: фанфары, хлопушки, «Ура!», Санта ----------
+let confetti = [], santa = null, hurtT = 0, shakeT = 0;
+const HURT_T = 1.4;
+const FLAKES = Array.from({length: 70}, () => ({x: Math.random(), y: Math.random(), r: rnd(1, 2.8), v: rnd(18, 45), ph: rnd(0, 6)}));
+const CONF_COLORS = ['#ff4d6d', '#ffd23c', '#4fd1ff', '#5dff9a', '#c77dff', '#ff9f2e', '#ffffff'];
+function sfxPop(){
+  if (!actx || muted) return;
+  const len = .25, buf = actx.createBuffer(1, Math.floor(actx.sampleRate * len), actx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+  const src = actx.createBufferSource(), g = actx.createGain(), hp = actx.createBiquadFilter();
+  src.buffer = buf; g.gain.value = .3; hp.type = 'highpass'; hp.frequency.value = 900;
+  src.connect(hp).connect(g).connect(actx.destination); src.start();
+}
+function sfxFanfare(){
+  [[392,0,.12],[523,.12,.12],[659,.24,.12],[784,.36,.34],[659,.72,.12],[784,.84,.65]].forEach(([f, t, d]) => setTimeout(() => {
+    beep(f, f * 1.003, d, 'square', .06); beep(f / 2, f / 2, d, 'triangle', .08);
+  }, t * 1000));
+}
+function sfxBells(n = 16){
+  for (let k = 0; k < n; k++) setTimeout(() => beep(rnd(2300, 3300), rnd(2000, 2600), .09, 'triangle', .035), k * 130 + rnd(0, 40));
+}
+function cheer(){                                       // возглас «Yeaah!»: синтез речи браузера
+  try {
+    if (muted || !('speechSynthesis' in window)) return;
+    const u = new SpeechSynthesisUtterance('Yeaah!');
+    u.lang = 'en-US'; u.pitch = 1.8; u.rate = 1; u.volume = 1;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch(e){}
+}
+function confettiBurst(){
+  for (const side of [-1, 1]){
+    const x0 = side < 0 ? 10 : W - 10, y0 = H - 40;
+    for (let k = 0; k < 70; k++){
+      const a = -Math.PI / 2 + side * -rnd(.15, .75), v = rnd(380, 720);
+      confetti.push({x: x0, y: y0, vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: rnd(0, 6), vr: rnd(-12, 12),
+        w: rnd(5, 10), h: rnd(3, 6), color: CONF_COLORS[k % CONF_COLORS.length], life: rnd(2.2, 3.2), ph: rnd(0, 6)});
+    }
+  }
+}
+function celebrate(n){
+  toast('🎉 Метка ' + n + '!', '#ffd23c');
+  sfxPop(); setTimeout(sfxPop, 140);
+  confettiBurst(); sfxFanfare();
+  setTimeout(cheer, 350);
+  santa = {t: 0, dur: 7, dir: Math.random() < .5 ? 1 : -1, y: rnd(.32, .5)};
+  setTimeout(() => sfxBells(18), 600);
+}
+function updateFx(dt){
+  if (hurtT > 0) hurtT -= dt;
+  if (shakeT > 0) shakeT -= dt;
+  for (const c of confetti){
+    c.vx *= Math.pow(.25, dt); c.vy = c.vy * Math.pow(.35, dt) + 260 * dt;     // сопротивление воздуха и тяжесть
+    c.x += (c.vx + Math.sin(time * 6 + c.ph) * 30) * dt; c.y += c.vy * dt; c.rot += c.vr * dt; c.life -= dt;
+  }
+  confetti = confetti.filter(c => c.life > 0 && c.y < H + 20);
+  for (const f of FLAKES){ f.y += f.v * dt / H; if (f.y > 1){ f.y = 0; f.x = Math.random(); } }
+  if (santa){ santa.t += dt; if (santa.t > santa.dur) santa = null; }
+}
+function drawSnow(){
+  ctx.fillStyle = 'rgba(255,255,255,.75)';
+  for (const f of FLAKES){
+    const x = ((f.x * W + Math.sin(time * .8 + f.ph) * 14 - camX * .3) % W + W) % W;
+    ctx.beginPath(); ctx.arc(x, f.y * H, f.r, 0, Math.PI * 2); ctx.fill();
+  }
+}
+function drawConfetti(){
+  for (const c of confetti){
+    ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.rot); ctx.scale(1, Math.abs(Math.sin(time * 8 + c.ph)) * .8 + .2);
+    ctx.globalAlpha = Math.min(1, c.life / .5); ctx.fillStyle = c.color; ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+function drawMoon(){
+  const hz = horizon(), x = W * .78, y = hz * .38, r = 20;
+  const g = ctx.createRadialGradient(x, y, r * .6, x, y, r * 3.2);
+  g.addColorStop(0, 'rgba(255,248,215,.35)'); g.addColorStop(1, 'rgba(255,248,215,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 3.2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff6d8'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(210,200,165,.55)';
+  ctx.beginPath(); ctx.arc(x - 6, y - 4, 4, 0, Math.PI * 2); ctx.arc(x + 7, y + 5, 3, 0, Math.PI * 2); ctx.arc(x + 2, y - 9, 2, 0, Math.PI * 2); ctx.fill();
+}
+function drawReindeer(x, y, ph){
+  const leg = Math.sin(time * 14 + ph) * 4;
+  ctx.strokeStyle = '#6b4226'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x - 6, y + 3); ctx.lineTo(x - 8 - leg, y + 11); ctx.moveTo(x + 6, y + 3); ctx.lineTo(x + 8 + leg, y + 11); ctx.stroke();
+  ctx.fillStyle = '#8b5a33'; ctx.beginPath(); ctx.ellipse(x, y, 11, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x + 8, y - 2); ctx.lineTo(x + 13, y - 9); ctx.lineWidth = 4; ctx.strokeStyle = '#8b5a33'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(x + 15, y - 10, 4, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#d9b98a'; ctx.lineWidth = 1.5; ctx.beginPath();                              // рога
+  ctx.moveTo(x + 14, y - 13); ctx.lineTo(x + 11, y - 21); ctx.moveTo(x + 12, y - 17); ctx.lineTo(x + 8, y - 19);
+  ctx.moveTo(x + 16, y - 13); ctx.lineTo(x + 18, y - 21); ctx.moveTo(x + 17, y - 17); ctx.lineTo(x + 21, y - 18); ctx.stroke();
+}
+function drawSanta(){
+  if (!santa) return;
+  const p = santa.t / santa.dur, span = W + 360, hz = horizon();
+  const x = santa.dir > 0 ? -180 + p * span : W + 180 - p * span;
+  const y = hz * santa.y + Math.sin(santa.t * 2.2) * 7;
+  for (let k = 1; k <= 14; k++){                                                                   // звёздный след
+    const tx = x - santa.dir * (30 + k * 9), ty = y + 6 + Math.sin(santa.t * 2.2 - k * .2) * 7;
+    ctx.fillStyle = `rgba(255,240,170,${(1 - k / 15) * (.5 + .5 * Math.sin(time * 20 + k))})`;
+    ctx.beginPath(); ctx.arc(tx, ty, 2.2 - k * .1, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.save(); ctx.translate(x, y); ctx.scale(santa.dir * .85, .85);
+  ctx.strokeStyle = 'rgba(240,220,170,.8)'; ctx.lineWidth = 1;                                     // поводья
+  ctx.beginPath(); ctx.moveTo(14, -6); ctx.lineTo(112, -2); ctx.stroke();
+  drawReindeer(48, 0, 0); drawReindeer(80, -3, 1.5); drawReindeer(112, -1, 3);
+  ctx.fillStyle = '#d62828'; ctx.beginPath();                                                     // сани
+  ctx.moveTo(-26, -6); ctx.lineTo(16, -6); ctx.quadraticCurveTo(22, -6, 20, 2); ctx.lineTo(-20, 4); ctx.quadraticCurveTo(-30, 2, -26, -6); ctx.fill();
+  ctx.strokeStyle = '#ffcf3c'; ctx.lineWidth = 2.5; ctx.beginPath();
+  ctx.moveTo(-28, 9); ctx.lineTo(18, 9); ctx.quadraticCurveTo(28, 9, 26, 2); ctx.stroke();
+  ctx.fillStyle = '#7a4a2a'; ctx.beginPath(); ctx.ellipse(-18, -10, 8, 6, 0, 0, Math.PI * 2); ctx.fill();   // мешок
+  ctx.fillStyle = '#d62828'; ctx.beginPath(); ctx.arc(0, -12, 8, 0, Math.PI * 2); ctx.fill();          // Санта
+  ctx.fillStyle = '#ffd9b8'; ctx.beginPath(); ctx.arc(3, -21, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(4, -17, 4.5, 0, Math.PI); ctx.fill();                // борода
+  ctx.fillStyle = '#d62828'; ctx.beginPath(); ctx.moveTo(-2, -24); ctx.lineTo(8, -24); ctx.lineTo(-4, -33); ctx.closePath(); ctx.fill(); // колпак
+  ctx.fillStyle = '#fff'; ctx.fillRect(-3, -26, 12, 3); ctx.beginPath(); ctx.arc(-4, -33, 2.5, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+// ---------- Цикл ----------
+let last = performance.now();
+function loop(now){
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (!paused) update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// ---------- Управление ----------
+const canAct = () => state === 'play' && player && player.alive;
+let touch = null;
+cv.addEventListener('pointerdown', e => { e.preventDefault(); touch = {x:e.clientX, y:e.clientY}; });
+cv.addEventListener('pointerup', e => {
+  e.preventDefault(); if (!touch) return;
+  const dx = e.clientX - touch.x, dy = e.clientY - touch.y; touch = null;
+  if (!canAct()) return;
+  const ax = Math.abs(dx), ay = Math.abs(dy);
+  if (ax < 25 && ay < 25) jump(player);                                   // тап — прямо
+  else if (dy < 0 && ax > ay * .45 && ay > ax * .45) jump(player, Math.sign(dx)); // свайп вверх-вбок — 45°
+  else if (ax > ay) side(player, Math.sign(dx));                           // свайп вбок — шаг
+  else jump(player);
+});
+cv.addEventListener('pointercancel', () => { touch = null; });
+const held = {};
+addEventListener('keyup', e => { held[e.code] = false; });
+addEventListener('keydown', e => {
+  if (e.repeat) return;
+  held[e.code] = true;
+  if (!canAct()) return;
+  const hl = held.ArrowLeft || held.KeyA, hr = held.ArrowRight || held.KeyD;
+  if (e.code === 'KeyQ'){ e.preventDefault(); jump(player, -1); }
+  else if (e.code === 'KeyE'){ e.preventDefault(); jump(player, 1); }
+  else if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW'){ e.preventDefault(); jump(player, hl && !hr ? -1 : hr && !hl ? 1 : 0); }
+  else if (e.code === 'ArrowLeft' || e.code === 'KeyA'){ e.preventDefault(); side(player, -1); }
+  else if (e.code === 'ArrowRight' || e.code === 'KeyD'){ e.preventDefault(); side(player, 1); }
+});
+addEventListener('contextmenu', e => e.preventDefault());
+document.getElementById('btnMusic').classList.toggle('off', !musicOn);
+document.getElementById('btnMusic').addEventListener('pointerdown', e => e.stopPropagation());
+document.getElementById('btnMusic').onclick = e => { e.stopPropagation(); audio(); setMusic(!musicOn); e.currentTarget.blur(); };
+document.getElementById('menuBest').textContent = best ? 'Рекорд: ' + best : '';
+document.getElementById('btnPlay').onclick = () => { audio(); document.getElementById('menu').classList.add('hide'); newGame(); };
+document.getElementById('btnAgain').onclick = () => { document.getElementById('over').classList.add('hide'); showInterstitial(newGame); };
+document.getElementById('btnRevive').onclick = () => TGA ? buyStars('continue', continueGame) : showRewarded(continueGame);
+// ---------- Платформа: Telegram Mini App ----------
+const TGA = (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) ? window.Telegram.WebApp : null;
+const STARS_LINKS = {};          // ссылки на счета Stars подставляет build.py
+if (TGA){
+  try { TGA.ready(); TGA.expand(); } catch(e){}
+  try { TGA.disableVerticalSwipes && TGA.disableVerticalSwipes(); } catch(e){}   // свайпы не должны закрывать игру
+  try { TGA.setHeaderColor('#020c1a'); TGA.setBackgroundColor('#06243d'); } catch(e){}
+}
+// облачное сохранение Telegram: покупки и рекорд переживают смену телефона
+const CLOUD_KEYS = ['best', 'fish', 'owned', 'skin', 'starter'];
+function cloudSave(k, v){ try { TGA && TGA.CloudStorage && TGA.CloudStorage.setItem('icefox_' + k, JSON.stringify(v)); } catch(e){} }
+function cloudLoad(){
+  try {
+    if (!TGA || !TGA.CloudStorage) return;
+    TGA.CloudStorage.getItems(CLOUD_KEYS.map(k => 'icefox_' + k), (err, vals) => {
+      if (err || !vals) return;
+      const get = k => { try { const v = vals['icefox_' + k]; return v ? JSON.parse(v) : null; } catch(e){ return null; } };
+      const cb = get('best'), cf = get('fish'), co = get('owned'), cs = get('skin'), cst = get('starter');
+      if (cb > best){ best = cb; store.set('best', best); }
+      if (cf > totalFish){ totalFish = cf; store.set('fish', totalFish); }
+      if (Array.isArray(co)){ owned = [...new Set([...owned, ...co])]; store.set('owned', owned); }
+      if (cs && owned.includes(cs)){ skinId = cs; store.set('skin', skinId); }
+      if (cst){ starter = true; store.set('starter', true); }
+      document.getElementById('menuBest').textContent = best ? 'Рекорд: ' + best : '';
+    });
+  } catch(e){}
+}
+const _storeSet = store.set;
+store.set = (k, v) => { _storeSet(k, v); if (CLOUD_KEYS.includes(k)) cloudSave(k, v); };
+
+// ---------- Магазин ----------
+const SKINS = [
+  {id:'white',  name:'Белый песец',     body:'#ffffff', line:'#8aa5bf', fish:0,   stars:0},
+  {id:'aurora', name:'Северное сияние', body:'#bff5e6', line:'#4fa892', fish:150, stars:25},
+  {id:'gold',   name:'Золотой',         body:'#ffd76a', line:'#b8902a', fish:300, stars:40},
+  {id:'silver', name:'Чёрно-бурый',     body:'#5d5866', line:'#2a2730', fish:500, stars:60},
+  {id:'santa',  name:'В шапке Санты',   body:'#ffffff', line:'#8aa5bf', fish:400, stars:50, hat:true}
+];
+const STARS_ITEMS = {
+  starter:  {stars:50, title:'Стартовый набор', desc:'Каждая игра — с 3 жизнями и энергетиком'},
+  fish100:  {stars:10, fish:100, title:'100 рыбок'},
+  fish500:  {stars:40, fish:500, title:'500 рыбок'},
+  continue: {stars:5,  title:'Продолжить с метки'}
+};
+let owned = store.get('owned', ['white']), skinId = store.get('skin', 'white'), starter = store.get('starter', false);
+if (!owned.includes('white')) owned.push('white');
+const currentLook = () => { const s = SKINS.find(k => k.id === skinId) || SKINS[0]; return {name:'Ты', body:s.body, line:s.line, hat:!!s.hat}; };
+
+function buyStars(id, onPaid){
+  const link = STARS_LINKS[id];
+  if (!TGA || !link){ shopMsg('Оплата звёздами работает в Telegram-версии игры'); return; }
+  try {
+    TGA.openInvoice(link, status => {
+      if (status === 'paid'){ onPaid(); sfx.life(); }
+      else if (status === 'failed') shopMsg('Оплата не прошла, попробуй ещё раз');
+    });
+  } catch(e){ shopMsg('Не удалось открыть оплату'); }
+}
+function shopMsg(t){ const m = document.getElementById('shopMsg'); m.textContent = t; clearTimeout(shopMsg.tm); shopMsg.tm = setTimeout(() => m.textContent = '', 3000); }
+function grantSkin(id){ if (!owned.includes(id)){ owned.push(id); store.set('owned', owned); } skinId = id; store.set('skin', id); renderShop(); }
+function renderShop(){
+  document.getElementById('shopFish').textContent = '🐟 ' + totalFish;
+  const list = document.getElementById('shopList'); list.innerHTML = '';
+  const row = (html) => { const d = document.createElement('div'); d.className = 'srow'; d.innerHTML = html; list.appendChild(d); return d; };
+  const title = t => { const h = document.createElement('div'); h.className = 'stitle'; h.textContent = t; list.appendChild(h); };
+  title('Окраски');
+  for (const s of SKINS){
+    const has = owned.includes(s.id), on = skinId === s.id;
+    const r = row(`<span class="dot" style="background:${s.body};border-color:${s.line}">${s.hat ? '🎅' : ''}</span><span class="sname">${s.name}</span><span class="sbtns"></span>`);
+    const b = r.querySelector('.sbtns');
+    if (on){ b.innerHTML = '<span class="tag">Надето</span>'; continue; }
+    if (has){ const x = document.createElement('button'); x.className = 'sb'; x.textContent = 'Надеть'; x.onclick = () => grantSkin(s.id); b.appendChild(x); continue; }
+    const f = document.createElement('button'); f.className = 'sb'; f.textContent = '🐟 ' + s.fish; f.disabled = totalFish < s.fish;
+    f.onclick = () => { if (totalFish >= s.fish){ totalFish -= s.fish; store.set('fish', totalFish); grantSkin(s.id); sfx.fish(); } };
+    b.appendChild(f);
+    if (TGA){ const st = document.createElement('button'); st.className = 'sb star'; st.textContent = '⭐ ' + s.stars; st.onclick = () => buyStars('skin_' + s.id, () => grantSkin(s.id)); b.appendChild(st); }
+  }
+  if (!TGA) return;
+  title('За звёзды Telegram');
+  const it = STARS_ITEMS.starter, r1 = row(`<span class="dot">🎒</span><span class="sname">${it.title}<small>${it.desc}</small></span><span class="sbtns"></span>`);
+  if (starter) r1.querySelector('.sbtns').innerHTML = '<span class="tag">Куплено</span>';
+  else { const x = document.createElement('button'); x.className = 'sb star'; x.textContent = '⭐ ' + it.stars;
+    x.onclick = () => buyStars('starter', () => { starter = true; store.set('starter', true); renderShop(); }); r1.querySelector('.sbtns').appendChild(x); }
+  for (const id of ['fish100', 'fish500']){
+    const p = STARS_ITEMS[id], r = row(`<span class="dot">🐟</span><span class="sname">${p.title}</span><span class="sbtns"></span>`);
+    const x = document.createElement('button'); x.className = 'sb star'; x.textContent = '⭐ ' + p.stars;
+    x.onclick = () => buyStars(id, () => { totalFish += p.fish; store.set('fish', totalFish); renderShop(); });
+    r.querySelector('.sbtns').appendChild(x);
+  }
+}
+function openShop(){ renderShop(); document.getElementById('shop').classList.remove('hide'); }
+document.getElementById('btnShop').onclick = openShop;
+document.getElementById('btnShop2').onclick = openShop;
+document.getElementById('btnShopClose').onclick = () => {
+  document.getElementById('shop').classList.add('hide');
+  document.getElementById('ovFish').textContent = '🐟 Рыбок всего: ' + totalFish;
+};
+cloudLoad();
+
+if (window.__sdkLoaded) initSDK();   // SDK мог загрузиться раньше основного скрипта
+</script>
+</body>
+</html>
