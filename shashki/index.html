@@ -47,7 +47,7 @@
 
 <div id="menu" class="ov">
   <h1>♟ Шашки</h1>
-  <div class="sub">Русские правила: бить обязательно,<br>дамка ходит на любое расстояние.</div>
+  <div class="sub">Русские правила: бить обязательно,<br>дамка ходит на любое расстояние.<br>Жёлтое кольцо — где встанешь после серии взятий:<br>нажми его, и шашка побьёт всех сама.</div>
   <div class="sub" style="margin-top:6px">Сложность</div>
   <div class="seg" id="lvl"><button data-v="0">Лёгкий</button><button data-v="1">Средний</button><button data-v="2">Сильный</button></div>
   <div class="sub">Играю за</div>
@@ -329,6 +329,7 @@ function onTap(sq){
   if (!g || g.over || busy || anim || g.t !== g.me) return;
   audio();
   const b = g.b;
+  if (sel !== null && !targets().includes(sq) && finals().includes(sq)) return jumpTo(sq);   // сразу в конечную клетку
   if (path.length){
     if (!targets().includes(sq)) return toast('Продолжай бить той же шашкой');
   } else if (colOf(b[sq]) === g.me){
@@ -344,6 +345,25 @@ function onTap(sq){
     busy = false;
     if (done.length && done.length === opts.length) commit(done[0]);
   });
+}
+function finals(){                                       // конечные клетки серий взятий (дальше следующего шага)
+  if (sel === null) return [];
+  const k = path.length;
+  return [...new Set(options().filter(m => m.p.length > k + 1).map(m => m.p[m.p.length - 1]))].filter(x => x !== sel);
+}
+function jumpTo(sq){
+  const k = path.length, cands = options().filter(m => m.p[m.p.length - 1] === sq);
+  if (new Set(cands.map(m => m.c.slice().sort((a, b) => a - b).join())).size > 1)
+    return toast('Сюда можно разными путями — бей по шагам');
+  const m = cands[0], pts = [k ? path[k - 1] : sel, ...m.p.slice(k)];
+  busy = true; audio();
+  let i = 0;
+  const step = () => {
+    if (i >= pts.length - 1){ busy = false; commit(m); return; }
+    path.push(pts[i + 1]);
+    animate([pts[i], pts[i + 1]], g.b[sel], true, () => { i++; knock(.15, 380); step(); });
+  };
+  step();
 }
 function commit(m){
   const piece = g.b[m.f], mover = g.t;
@@ -468,7 +488,20 @@ function draw(time){
   // подсветка последнего хода и целей
   if (g.last && !anim) for (const sq of g.last){ const [r, c] = disp(sq); quad(cellPts(r, c, .002), 'rgba(255,190,60,.32)'); }
   const tg = (g.t === g.me && !busy) ? targets() : [];
-  for (const sq of tg){ const [X, Z] = center(sq); ell(disc(X, .003, Z, .2), 'rgba(90,220,110,.75)'); }
+  if (tg.length){                                        // маршруты серий взятий и конечные клетки
+    const k = path.length, cur = k ? path[k - 1] : sel;
+    ctx.setLineDash([6, 5]); ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(120,235,140,.7)';
+    for (const m of options()){
+      if (m.p.length <= k + 1) continue;
+      ctx.beginPath();
+      [cur, ...m.p.slice(k)].forEach((x, i) => { const [X, Z] = center(x), q = P(X, .02, Z); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); });
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    for (const sq of finals()){ const [X, Z] = center(sq);
+      ell(disc(X, .004, Z, .34), 'rgba(255,210,70,.35)', 'rgba(255,210,70,' + (.6 + .4 * Math.sin(time / 260)) + ')', 3); }
+  }
+  for (const sq of tg){ const [X, Z] = center(sq); ell(disc(X, .006, Z, .2), 'rgba(90,220,110,.8)'); }
   const movers = (g.t === g.me && !busy && !g.over && sel === null) ? new Set(legal().map(m => m.f)) : new Set();
   const mustCap = movers.size && legal()[0].c.length;
   const capsSoFar = (sel !== null && path.length) ? (options()[0] || {c: []}).c.slice(0, path.length) : [];
