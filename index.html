@@ -1272,7 +1272,7 @@ document.getElementById('btnAgain').onclick = () => { document.getElementById('o
 document.getElementById('btnRevive').onclick = () => TGA ? buyStars('continue', continueGame) : showRewarded(continueGame);
 // ---------- Платформа: Telegram Mini App ----------
 const TGA = (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) ? window.Telegram.WebApp : null;
-const STARS_LINKS = {};          // ссылки на счета Stars подставляет build.py
+const STARS_LINKS = {"skin_aurora": "https://t.me/$NP1jRiF1gEgzFgAA5WGAEnZcZAg", "skin_gold": "https://t.me/$00xVRyF1gEg0FgAAlJJ7aqd2G-A", "skin_silver": "https://t.me/$gY_bRiF1gEg1FgAAuhEWTO72ntY", "skin_santa": "https://t.me/$ZQAnLiF1gEg2FgAAsQCZMgXqCZI", "starter": "https://t.me/$rCpPXCF1gEg3FgAAhJPMn0Qy2eY", "fish100": "https://t.me/$G4WTlCF1gEg4FgAApE0Im7SP-DI", "fish500": "https://t.me/$AXWScCF1gEg5FgAAUUqtqHn7u0Q", "continue": "https://t.me/$MrXXbCF1gEg6FgAA1_RM0uwdqCM"};          // ссылки на счета Stars подставляет build.py
 if (TGA){
   try { TGA.ready(); TGA.expand(); } catch(e){}
   try { TGA.disableVerticalSwipes && TGA.disableVerticalSwipes(); } catch(e){}   // свайпы не должны закрывать игру
