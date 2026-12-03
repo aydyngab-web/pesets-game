@@ -37,6 +37,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0e1238;touch-action:n
 .lant{width:140px;height:140px;animation:sway 3s ease-in-out infinite;transform-origin:50% 0}
 @keyframes sway{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
 #fade{position:fixed;inset:0;background:#fff8e0;opacity:0;pointer-events:none;transition:opacity 1.3s;z-index:4}
+#chap{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);color:#fff6dc;font-size:30px;font-weight:bold;text-align:center;text-shadow:0 3px 0 #6b3d1a,0 0 20px #000;opacity:0;transition:opacity .6s;pointer-events:none;z-index:6;width:90%}
 #toast{position:fixed;left:50%;top:calc(66px + env(safe-area-inset-top));transform:translateX(-50%);max-width:82%;background:rgba(20,16,40,.8);color:#fff6dc;padding:10px 16px;border-radius:14px;font-size:16px;text-align:center;opacity:0;transition:opacity .5s;pointer-events:none;z-index:3}
 </style>
 </head>
@@ -80,6 +81,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0e1238;touch-action:n
  <symbol id="ic-lantern0" viewBox="0 0 64 64"><path d="M32,4 v9" stroke="#4a4a52" stroke-width="3"/><path d="M24,13 h16 v6 h-16z" fill="#4a4a52"/><path d="M22,19 h20 l-2,31 h-16z" fill="#8a8f9c" stroke="#4a4a52" stroke-width="3" stroke-linejoin="round"/><path d="M19,50 h26 v6 h-26z" fill="#4a4a52"/><path d="M30,30 q4,4 0,8" stroke="#5a5f6a" stroke-width="2" fill="none"/></symbol>
  <symbol id="ic-firefly" viewBox="0 0 64 64"><circle cx="32" cy="38" r="22" fill="#ffe066" opacity=".35"/><ellipse cx="22" cy="24" rx="10" ry="6" fill="#d8f0ff" opacity=".9"/><ellipse cx="42" cy="24" rx="10" ry="6" fill="#d8f0ff" opacity=".9"/><ellipse cx="32" cy="36" rx="8" ry="13" fill="#3a2a1a"/><ellipse cx="32" cy="44" rx="7" ry="7" fill="#fff27a"/><circle cx="32" cy="22" r="6" fill="#3a2a1a"/></symbol>
  <symbol id="ic-rune" viewBox="0 0 64 64"><rect x="8" y="8" width="48" height="48" rx="10" fill="#56606c" stroke="#3a424c" stroke-width="3"/><circle cx="32" cy="32" r="18" fill="#7ff0e0" opacity=".5"/><path d="M32,14 L50,46 H14Z" fill="none" stroke="#e8fffb" stroke-width="4" stroke-linejoin="round"/></symbol>
+ <linearGradient id="gSunset" x1="0" y1="-500" x2="0" y2="570" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#241a4a"/><stop offset=".55" stop-color="#a8507a"/><stop offset=".85" stop-color="#ff9a5a"/><stop offset="1" stop-color="#ffd38a"/></linearGradient>
+ <linearGradient id="gRiver" x1="0" y1="560" x2="0" y2="710" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5a6aa8"/><stop offset="1" stop-color="#2a7aa0"/></linearGradient>
+ <linearGradient id="gGrassR" x1="0" y1="690" x2="0" y2="1000" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5a8a3a"/><stop offset="1" stop-color="#243e18"/></linearGradient>
+ <symbol id="ic-fox" viewBox="0 0 64 64"><path d="M10,12 L22,28 L42,28 L54,12 L50,34 Q32,60 14,34Z" fill="#e8742a"/><path d="M22,40 Q32,50 42,40 Q32,58 22,40Z" fill="#fff"/><circle cx="25" cy="33" r="2.8" fill="#222"/><circle cx="39" cy="33" r="2.8" fill="#222"/><circle cx="32" cy="47" r="3" fill="#222"/></symbol>
+ <symbol id="ic-duck" viewBox="0 0 64 64"><ellipse cx="28" cy="44" rx="21" ry="14" fill="#ffd84d"/><circle cx="42" cy="24" r="12" fill="#ffd84d"/><path d="M52,24 L63,27 L52,31Z" fill="#f08a24"/><circle cx="45" cy="21" r="2.6" fill="#222"/><path d="M14,42 q8,-8 18,0" stroke="#e8b830" stroke-width="3" fill="none"/></symbol>
+ <symbol id="ic-grain" viewBox="0 0 64 64"><path d="M16,26 Q14,57 32,59 Q50,57 48,26Z" fill="#c9a46b" stroke="#8a6a3a" stroke-width="2.5"/><path d="M19,25 h26" stroke="#7a4a24" stroke-width="4"/><g fill="#e8c040"><ellipse cx="25" cy="14" rx="3.5" ry="6"/><ellipse cx="33" cy="10" rx="3.5" ry="6"/><ellipse cx="41" cy="15" rx="3.5" ry="6"/></g></symbol>
+ <symbol id="ic-frog" viewBox="0 0 64 64"><ellipse cx="32" cy="44" rx="25" ry="16" fill="#6ab04c"/><circle cx="20" cy="26" r="10" fill="#6ab04c"/><circle cx="44" cy="26" r="10" fill="#6ab04c"/><circle cx="20" cy="25" r="6" fill="#fff"/><circle cx="44" cy="25" r="6" fill="#fff"/><circle cx="21" cy="26" r="3" fill="#222"/><circle cx="45" cy="26" r="3" fill="#222"/><path d="M20,46 Q32,54 44,46" stroke="#2e5a22" stroke-width="3" fill="none"/><ellipse cx="32" cy="14" rx="20" ry="4" fill="#e8c46a"/><path d="M22,14 Q32,0 42,14Z" fill="#e8c46a"/></symbol>
+ <symbol id="ic-branch" viewBox="0 0 64 64"><path d="M8,56 Q30,40 56,10" stroke="#7a5a30" stroke-width="5" fill="none" stroke-linecap="round"/><g fill="#7cc060"><ellipse cx="22" cy="40" rx="11" ry="4" transform="rotate(-50 22 40)"/><ellipse cx="34" cy="30" rx="11" ry="4" transform="rotate(30 34 30)"/><ellipse cx="44" cy="20" rx="11" ry="4" transform="rotate(-50 44 20)"/><ellipse cx="52" cy="13" rx="9" ry="3.5" transform="rotate(20 52 13)"/></g></symbol>
+ <symbol id="ic-oar" viewBox="0 0 64 64"><path d="M8,56 L42,22" stroke="#a0703f" stroke-width="6" stroke-linecap="round"/><path d="M38,18 Q48,2 60,6 Q62,18 46,26Z" fill="#c98a4a" stroke="#7a4a24" stroke-width="2.5"/></symbol>
  <g id="drawArt"></g>
 </defs>
 
@@ -272,6 +282,93 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0e1238;touch-action:n
   <g fill="#5aa860"><ellipse cx="1350" cy="620" rx="10" ry="6"/><ellipse cx="1370" cy="700" rx="10" ry="6"/><ellipse cx="1574" cy="610" rx="10" ry="6"/></g>
  </g>
 
+ <g id="sc_river" style="display:none">
+  <rect x="-300" y="-1300" width="2200" height="2000" fill="url(#gSunset)"/>
+  <circle cx="1250" cy="540" r="200" fill="url(#gWarm)" opacity=".7"/>
+  <circle cx="1250" cy="540" r="72" fill="#ffd36a"/>
+  <g fill="#ffb8a8" opacity=".55"><ellipse cx="300" cy="180" rx="140" ry="22"/><ellipse cx="420" cy="160" rx="90" ry="18"/><ellipse cx="1500" cy="240" rx="160" ry="20"/><ellipse cx="900" cy="110" rx="120" ry="16"/></g>
+  <path d="M-300,566 C0,520 300,540 600,530 S1100,520 1400,536 S1700,530 1900,548 L1900,580 L-300,580Z" fill="#5a3a6a"/>
+  <g id="r_island">
+   <ellipse cx="985" cy="566" rx="120" ry="14" fill="#3a2a4a"/>
+   <path d="M962,566 L968,430 H1002 L1008,566Z" fill="#e8e0d0"/><path d="M964,520 H1006 M966,476 H1004" stroke="#c0503a" stroke-width="10"/>
+   <rect x="960" y="406" width="50" height="26" rx="4" fill="#5a4a5a"/>
+   <circle id="r_tower" cx="985" cy="418" r="40" fill="url(#gWarm)"/><circle cx="985" cy="419" r="9" fill="#fff3c0"/>
+   <path d="M955,406 L985,384 L1015,406Z" fill="#7a3a3a"/>
+  </g>
+  <rect x="-300" y="560" width="2200" height="150" fill="url(#gRiver)"/>
+  <path d="M1180,575 h140 M1200,600 h100 M1215,628 h70 M1225,655 h50" stroke="#ffd38a" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+  <g id="r_shim" stroke="#c8e8ff" stroke-width="3" stroke-linecap="round" opacity=".45" stroke-dasharray="40 70"><path d="M-300,590 H1900"/><path d="M-300,625 H1900"/><path d="M-300,665 H1900"/></g>
+  <path id="r_fish" d="M0,0 C10,-10 26,-8 32,0 C26,8 10,10 0,0 M30,0 L42,-8 V8Z" fill="#ff8a5a" opacity="0"/>
+
+  <rect x="-300" y="690" width="2200" height="700" fill="url(#gGrassR)"/>
+  <path d="M-300,700 Q-100,684 100,700 T500,698 T900,702 T1300,696 T1900,700 V712 H-300Z" fill="#7aa84a"/>
+
+  <path d="M318,708 L402,708 L392,610 L330,610Z" fill="#9a6a3c"/>
+  <path d="M322,690 H398 M325,668 H396 M327,646 H394 M329,626 H392" stroke="#7a4e28" stroke-width="3"/>
+  <path d="M322,708 V730 M398,708 V730 M332,612 V650 M390,612 V650" stroke="#5a3a20" stroke-width="7"/>
+  <g id="r_raft" transform="translate(360,606)">
+   <rect x="-62" y="-6" width="124" height="16" rx="7" fill="#8a5a30"/><path d="M-30,-6 v16 M0,-6 v16 M30,-6 v16" stroke="#6a4020" stroke-width="3"/>
+   <g id="r_frog">
+    <ellipse cx="-14" cy="-24" rx="26" ry="20" fill="#6ab04c"/>
+    <circle cx="-26" cy="-44" r="10" fill="#6ab04c"/><circle cx="-2" cy="-44" r="10" fill="#6ab04c"/>
+    <circle cx="-26" cy="-45" r="6" fill="#fff"/><circle cx="-2" cy="-45" r="6" fill="#fff"/>
+    <g id="r_frogEyes"><circle cx="-25" cy="-44" r="3" fill="#222"/><circle cx="-1" cy="-44" r="3" fill="#222"/></g>
+    <path d="M-28,-22 Q-14,-14 0,-22" stroke="#2e5a22" stroke-width="3" fill="none"/>
+    <ellipse cx="-14" cy="-56" rx="30" ry="6" fill="#e8c46a"/><path d="M-30,-56 Q-14,-76 2,-56Z" fill="#e8c46a"/><path d="M-28,-58 H0" stroke="#c0503a" stroke-width="3"/>
+   </g>
+   <g id="r_raftOar" style="display:none"><path d="M20,10 L54,-40" stroke="#a0703f" stroke-width="6" stroke-linecap="round"/><path d="M50,-44 Q60,-58 70,-54 Q72,-44 58,-36Z" fill="#c98a4a"/></g>
+  </g>
+
+  <g id="r_animals">
+   <ellipse cx="205" cy="760" rx="95" ry="10" fill="#000" opacity=".2"/>
+   <g transform="translate(150,752)"><path d="M-30,0 Q-56,-6 -60,-26 Q-44,-14 -28,-12Z" fill="#e8742a"/><path d="M-58,-22 L-62,-30 L-52,-24Z" fill="#fff"/>
+    <ellipse cx="-10" cy="-14" rx="24" ry="15" fill="#e8742a"/><circle cx="12" cy="-34" r="14" fill="#e8742a"/><path d="M4,-46 L6,-60 L14,-46Z M16,-46 L22,-58 L24,-42Z" fill="#c85a1a"/>
+    <path d="M18,-30 L32,-27 L18,-22Z" fill="#fff"/><circle cx="30" cy="-27" r="2.4" fill="#222"/><circle cx="14" cy="-37" r="2.4" fill="#222"/></g>
+   <g transform="translate(215,756)"><ellipse cx="0" cy="-12" rx="16" ry="11" fill="#ffd84d"/><circle cx="10" cy="-28" r="9" fill="#ffd84d"/><path d="M18,-28 L27,-25 L18,-22Z" fill="#f08a24"/><circle cx="13" cy="-30" r="2" fill="#222"/></g>
+   <g transform="translate(262,756)"><path d="M-16,-30 Q-18,0 0,2 Q18,0 16,-30Z" fill="#c9a46b" stroke="#8a6a3a" stroke-width="2.5"/><path d="M-12,-30 H12" stroke="#7a4a24" stroke-width="4"/><g fill="#e8c040"><ellipse cx="-6" cy="-38" rx="3" ry="5"/><ellipse cx="2" cy="-41" rx="3" ry="5"/><ellipse cx="8" cy="-36" rx="3" ry="5"/></g></g>
+  </g>
+
+  <ellipse cx="690" cy="806" rx="90" ry="12" fill="#000" opacity=".25"/>
+  <path d="M668,806 C674,720 670,620 660,520 L700,520 C694,620 700,720 712,806Z" fill="#5a4030"/>
+  <path d="M664,560 C640,530 610,520 590,524 M700,540 C730,510 760,500 790,506" stroke="#5a4030" stroke-width="12" fill="none" stroke-linecap="round"/>
+  <g fill="#6aa04a"><ellipse cx="680" cy="470" rx="120" ry="70"/><ellipse cx="610" cy="500" rx="70" ry="50"/><ellipse cx="760" cy="494" rx="70" ry="50"/></g>
+  <g id="r_willow" stroke="#7cc060" stroke-width="4" fill="none" stroke-linecap="round"></g>
+  <g id="r_branch"><path d="M760,470 Q800,446 836,418" stroke="#7a5a30" stroke-width="5" fill="none" stroke-linecap="round"/><g fill="#a8e070"><ellipse cx="790" cy="452" rx="12" ry="4" transform="rotate(-40 790 452)"/><ellipse cx="810" cy="440" rx="12" ry="4" transform="rotate(30 810 440)"/><ellipse cx="828" cy="424" rx="11" ry="4" transform="rotate(-40 828 424)"/></g><circle cx="812" cy="438" r="30" fill="#fff6b0" opacity=".25"/></g>
+
+  <g id="r_reeds" stroke="#5a8a3a" stroke-width="4" stroke-linecap="round" fill="none"></g>
+
+  <g id="r_heron" transform="translate(1120,672)">
+   <ellipse cx="0" cy="8" rx="24" ry="5" fill="#2a5a8a" opacity=".5"/>
+   <path d="M-6,4 L-8,-60 M6,4 L4,-60" stroke="#c0a060" stroke-width="3"/>
+   <ellipse cx="0" cy="-80" rx="26" ry="20" fill="#dde3ea"/><path d="M-24,-76 Q-44,-70 -50,-60 Q-30,-66 -18,-68Z" fill="#9aa4b0"/>
+   <path d="M14,-92 Q30,-110 16,-128 Q6,-142 20,-152" stroke="#dde3ea" stroke-width="9" fill="none" stroke-linecap="round"/>
+   <circle cx="22" cy="-154" r="9" fill="#dde3ea"/><path d="M28,-156 L56,-150 L28,-150Z" fill="#e8a33a"/><circle cx="23" cy="-157" r="2" fill="#222"/><path d="M14,-160 Q4,-166 0,-160" stroke="#333" stroke-width="2" fill="none"/>
+  </g>
+
+  <g id="r_dam">
+   <g fill="#7a5030" stroke="#5a3820" stroke-width="3"><rect x="1270" y="640" width="300" height="22" rx="11"/><rect x="1290" y="620" width="260" height="22" rx="11"/><rect x="1300" y="600" width="110" height="22" rx="11"/><rect x="1450" y="600" width="100" height="22" rx="11"/><rect x="1280" y="660" width="290" height="24" rx="12"/></g>
+   <g fill="#c98a5a"><circle cx="1281" cy="651" r="8"/><circle cx="1300" cy="631" r="8"/><circle cx="1311" cy="611" r="8"/><circle cx="1461" cy="611" r="8"/><circle cx="1291" cy="672" r="8"/></g>
+   <rect id="r_sluice" x="1412" y="598" width="36" height="90" fill="#6a6a72" stroke="#44444c" stroke-width="3"/>
+   <path d="M1412,690 Q1430,704 1448,690" stroke="#e8f6ff" stroke-width="4" fill="none"/>
+  </g>
+  <g id="r_oar"><path d="M1470,560 L1512,650" stroke="#a0703f" stroke-width="7" stroke-linecap="round"/><path d="M1462,552 Q1452,532 1462,524 Q1476,526 1478,550Z" fill="#c98a4a" stroke="#7a4a24" stroke-width="2"/></g>
+  <g id="r_beaver" transform="translate(1350,600)">
+   <ellipse cx="-30" cy="-4" rx="26" ry="8" fill="#6a4a3a" transform="rotate(-10 -30 -4)"/>
+   <ellipse cx="0" cy="-22" rx="24" ry="22" fill="#9a6a40"/>
+   <circle cx="10" cy="-48" r="16" fill="#9a6a40"/><circle cx="0" cy="-60" r="5" fill="#7a5030"/><circle cx="20" cy="-60" r="5" fill="#7a5030"/>
+   <circle cx="5" cy="-51" r="2.6" fill="#222"/><circle cx="16" cy="-51" r="2.6" fill="#222"/><ellipse cx="11" cy="-43" rx="5" ry="3.5" fill="#3a2a1a"/>
+   <rect x="7" y="-40" width="8" height="7" fill="#fff" stroke="#ccc"/>
+  </g>
+  <g id="r_scales">
+   <ellipse cx="1500" cy="800" rx="60" ry="9" fill="#000" opacity=".25"/>
+   <path d="M1490,800 V712 H1510 V800Z M1470,800 H1530" fill="#8a5a30" stroke="#5a3820" stroke-width="4"/>
+   <path d="M1440,712 H1560" stroke="#6a4020" stroke-width="7" stroke-linecap="round"/>
+   <path d="M1444,712 L1428,750 M1444,712 L1460,750 M1556,712 L1540,750 M1556,712 L1572,750" stroke="#c9a46b" stroke-width="2"/>
+   <path d="M1422,750 Q1444,766 1466,750Z M1534,750 Q1556,766 1578,750Z" fill="#b08040"/>
+   <circle cx="1500" cy="712" r="6" fill="#d7a842"/>
+  </g>
+ </g>
+
  <!-- Лео -->
  <g id="leo">
   <ellipse cx="0" cy="0" rx="28" ry="7" fill="#000" opacity=".3"/>
@@ -357,6 +454,20 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0e1238;touch-action:n
    <rect data-hs="w_gate" x="1350" y="440" width="225" height="365"/>
   </g>
  </g>
+ <g id="fg_river" style="display:none">
+  <path d="M-300,960 Q-230,830 -150,870 Q-100,800 -30,860 Q20,820 80,890 L100,960Z" fill="#203a18"/>
+  <path d="M1500,960 Q1550,850 1620,880 Q1690,800 1770,860 Q1840,840 1900,890 V960Z" fill="#203a18"/>
+  <g id="r_flies"></g>
+  <g id="hsR">
+   <rect data-hs="r_frog" x="295" y="540" width="140" height="170"/>
+   <rect id="hsAnim" data-hs="r_animals" x="95" y="690" width="195" height="80"/>
+   <rect data-hs="r_willow" x="580" y="400" width="270" height="400"/>
+   <rect data-hs="r_reeds" x="885" y="600" width="170" height="135"/>
+   <rect data-hs="r_heron" x="1070" y="500" width="110" height="190"/>
+   <rect data-hs="r_beaver" x="1270" y="520" width="300" height="170"/>
+   <rect data-hs="r_scales" x="1420" y="695" width="170" height="115"/>
+  </g>
+ </g>
  <g id="bubbles"></g>
 </g>
 </svg>
@@ -366,6 +477,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0e1238;touch-action:n
 <button class="btn" id="bSnd" aria-label="sound">🔊</button>
 <div id="toast"></div>
 <div id="fade"></div>
+<div id="chap"></div>
 
 <div id="cu" class="ov"><svg id="cuSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 440" preserveAspectRatio="xMidYMid meet"></svg><button class="btn" id="cuX" aria-label="close">✕</button></div>
 
@@ -391,8 +503,8 @@ const W0=window.Telegram&&window.Telegram.WebApp;
 const tg=W0&&W0.platform&&W0.platform!=='unknown'?W0:null;
 if(tg){try{tg.ready();tg.expand();tg.disableVerticalSwipes&&tg.disableVerticalSwipes();tg.setHeaderColor&&tg.setHeaderColor('#0e1238');tg.setBackgroundColor&&tg.setBackgroundColor('#0e1238')}catch(e){}}
 const ru=/^(ru|uk|be|kk)/i.test(navigator.language||'ru');
-const L=ru?{sub:'Тайна старого фонаря',play:'Играть',cont:'Продолжить',neu:'Начать заново',end:n=>`Конец главы ${n}`,soon:'Что ждёт за воротами? Продолжение следует…',again:'Сыграть заново',hint:'Нажимай на всё, что видишь. Предмет снизу — выбери и нажми, где его применить. 💡 — подсказка.'}
- :{sub:'The Secret of the Old Lantern',play:'Play',cont:'Continue',neu:'New game',end:n=>`End of Chapter ${n}`,soon:'What waits beyond the gate? To be continued…',again:'Play again',hint:'Tap anything to explore. Pick an item below, then tap where to use it. 💡 gives a hint.'};
+const L=ru?{sub:'Тайна старого фонаря',play:'Играть',cont:'Продолжить',neu:'Начать заново',end:n=>`Конец главы ${n}`,soon:'Что ждёт на острове с маяком? Продолжение следует…',again:'Сыграть заново',hint:'Нажимай на всё, что видишь. Предмет снизу — выбери и нажми, где его применить. 💡 — подсказка.'}
+ :{sub:'The Secret of the Old Lantern',play:'Play',cont:'Continue',neu:'New game',end:n=>`End of Chapter ${n}`,soon:'What waits on the lighthouse island? To be continued…',again:'Play again',hint:'Tap anything to explore. Pick an item below, then tap where to use it. 💡 gives a hint.'};
 /* Реплики: [русский, английский] */
 const P={
  intro1:['Майя, смотри! В сарае свет!','Maya, look! A light in the shed!'],
@@ -463,7 +575,43 @@ const P={
  h_stump:['Загляну в старый пень.','Let\'s look in the old stump.'],
  h_stream:['Сыграть на дудочке у реки?','Play the whistle by the river?'],
  h_mush:['Грибы за рекой. Повторю их песню.','Mushrooms across the river. I\'ll repeat their song.'],
- h_gate:['С фонарём руны будет видно.','With the lantern I can see the runes.']
+ h_gate:['С фонарём руны будет видно.','With the lantern I can see the runes.'],
+ chap1:['Глава 1 · Двор бабушки','Chapter 1 · Grandma\'s Yard'],
+ chap2:['Глава 2 · Лес Фонарей','Chapter 2 · The Lantern Woods'],
+ chap3:['Глава 3 · Река Шёпотов','Chapter 3 · River of Whispers'],
+ r1:['Ух ты, река! А вдали — маяк!','Wow, a river! And a lighthouse far away!'],
+ r2:['Нам нужно на остров. Может, кто-то нас перевезёт?','We need to get to the island. Maybe someone can ferry us?'],
+ frog1:['Ква! Я паромщик Квак. Весло унесло к бобровой плотине. Без весла — никуда!','Ribbit! I\'m Croak the ferryman. My oar drifted to the beaver dam. No oar, no ride!'],
+ frog2:['Ква-а! Моё весло! Спасибо!','Ribbit! My oar! Thank you!'],
+ frog3:['Сначала перевезём моих друзей. Плот маленький: я и ещё кто-то один.','First let\'s ferry my friends. The raft is small: me and just one more.'],
+ frogGo:['Все на месте! Садитесь, плывём к маяку!','Everyone\'s across! Hop on, we sail to the lighthouse!'],
+ fox:['Я утят не ем… почти никогда.','I don\'t eat ducklings… almost never.'],
+ duck:['Кря! Лиса на меня так смотрит!','Quack! The fox keeps staring at me!'],
+ willowLeo:['Не достаю! Майя, ты выше.','I can\'t reach! Maya, you\'re taller.'],
+ willowMaya:['Достала! Ивовая веточка.','Got it! A willow twig.'],
+ willowEmpty:['Ива тихо шелестит.','The willow rustles softly.'],
+ beaver1:['Хрум! Обожаю ивовые веточки… но они растут так высоко!','Crunch! I love willow twigs… but they grow so high!'],
+ beaver2:['Ням! Спасибо! Весло застряло в плотине. Открою шлюз, если уравновесишь мои весы.','Yum! Thanks! The oar is stuck in my dam. I\'ll open the gate if you balance my scales.'],
+ beaver3:['Весы стоят на берегу. Уравновесь их!','The scales are on the bank. Balance them!'],
+ beaverOk:['Шлюз открыт! Лови весло!','The gate is open! Catch the oar!'],
+ beaverThx:['Отличная была веточка.','That was a fine twig.'],
+ scalesNo:['Чьи-то весы. Интересно, зачем они?','Someone\'s scales. I wonder what they\'re for?'],
+ oarGot:['Весло! Отнесём его лягушке.','The oar! Let\'s take it to the frog.'],
+ heron1:['Тише! Я ловлю рыбу.','Hush! I\'m fishing.'],
+ heron2:['Лиса с утёнком — беда. Утёнок с зерном — тоже беда.','Fox with duckling — trouble. Duckling with grain — trouble too.'],
+ reedsA:['Ш-ш-ш… высоко-высоко… достанет только высокий…','Shhh… high, so high… only the tall one can reach…'],
+ reedsB:['Ш-ш-ш… бобр любит иву…','Shhh… the beaver loves willow…'],
+ reedsC:['Ш-ш-ш… справа должно быть столько же, сколько слева…','Shhh… the right side must weigh as much as the left…'],
+ reedsD:['Ш-ш-ш… утёнка можно отвезти и обратно…','Shhh… the duckling can ride back too…'],
+ reedsLeo:['Камыши шепчут!','The reeds are whispering!'],
+ hr_willow:['На иве высокая ветка… я дотянусь.','There\'s a high twig on the willow… I can reach it.'],
+ hr_beaver:['Бобру понравится веточка.','The beaver will like the twig.'],
+ hr_scales:['Уравновешу весы бобра.','I\'ll balance the beaver\'s scales.'],
+ hr_frog:['Отдадим весло лягушке.','Let\'s give the oar to the frog.'],
+ hr_cross:['Помогу лягушке перевезти зверей.','I\'ll help the frog ferry the animals.'],
+ crossRule:['Нельзя оставлять без лягушки: лису с утёнком, утёнка с зерном. Нажми на зверя, потом на стрелку.','Never leave without the frog: fox with duckling, duckling with grain. Tap an animal, then the arrow.'],
+ crossOops:['Ой! Начнём сначала.','Oops! Let\'s start over.'],
+ scalesTxt:['Положи камни на правую чашу, чтобы весы сравнялись.','Put stones on the right pan to balance the scales.']
 };
 const haptic=t=>{try{tg&&tg.HapticFeedback.impactOccurred(t||'light')}catch(e){}};
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -484,7 +632,7 @@ function nbuf(){if(!NB){NB=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);cons
 function noise(d,v,f,when,q){const a=AC;if(!a)return;const t=a.currentTime+(when||0);const s=a.createBufferSource();s.buffer=nbuf();const fl=a.createBiquadFilter();fl.type='bandpass';fl.frequency.value=f||1500;fl.Q.value=q||.8;const g=a.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v||.2,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl);fl.connect(g);g.connect(M);s.start(t,Math.random());s.stop(t+d+.05)}
 const MF=[392,494,587,698];
 const SND={
- voice(w,len){const b={maya:390,leo:540,crow:240,raccoon:820,owl:200,turtle:170}[w]||400,ty=(w==='crow')?'sawtooth':w==='raccoon'?'square':'triangle',n=clamp(Math.ceil((len||12)/7),2,7);for(let i=0;i<n;i++)tone(b*rnd(.85,1.25),.1,ty,w==='raccoon'?.05:.1,i*.12,rnd(.8,1.3))},
+ voice(w,len){if(w==='reeds'){noise(1,.1,4200,0,.4);return}const b={maya:390,leo:540,crow:240,raccoon:820,owl:200,turtle:170,frog:300,beaver:260,heron:470,fox:520,duck:900}[w]||400,ty=(w==='crow')?'sawtooth':w==='raccoon'?'square':'triangle',n=clamp(Math.ceil((len||12)/7),2,7);for(let i=0;i<n;i++)tone(b*rnd(.85,1.25),.1,ty,w==='raccoon'?.05:.1,i*.12,rnd(.8,1.3))},
  pick(){[523,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',.12,i*.07))},
  ok(){[392,523,659,784,1047].forEach((f,i)=>tone(f,.45,'triangle',.12,i*.09))},
  fail(){tone(260,.18,'triangle',.12,0,.7)},
@@ -515,7 +663,7 @@ function startMusic(){if(mOn||!ac())return;mOn=true;let step=0,nT=AC.currentTime
 const KEY='lh_save1',SYMS=['moon','acorn','leaf','star','pumpkin'];
 function fresh(){const p=SYMS.slice().sort(()=>Math.random()-.5);return{inv:[],code:p.slice(0,3),scene:'yard'}}
 let S=fresh();
-try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.code&&j.inv&&!j.done)S=j}catch(e){}
+try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.code&&j.inv){if(j.done&&j.gate&&j.scene==='woods'){j.done=0;j.scene='river';j.inv=[]}if(!j.done)S=j}}catch(e){}
 if(!S.scene)S.scene='yard';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const inWoods=()=>S.scene==='woods';
@@ -546,7 +694,7 @@ function build(){
  for(let i=0;i<8;i++){const c=el('circle',{cx:(1190+rnd(-80,80)).toFixed(0),cy:(786+rnd(-14,14)).toFixed(0),r:4},$('w_ffs'));wffs.push({e:c,ph:rnd(0,6)})}
  for(let i=0;i<14;i++)spores.push({e:el('circle',{r:rnd(1.5,3.5).toFixed(1)},$('w_spores')),x:rnd(-200,1800),y:rnd(300,900),v:rnd(10,25),ph:rnd(0,6)});
  for(let i=0;i<9;i++)el('circle',{cx:1430+(i%3)*30,cy:600+(i/3|0)*40,r:10},$('w_runes'));
- buildArt();
+ buildRiver();buildArt();
 }
 function buildArt(){const c=S.code;let h='<rect width="400" height="400" fill="#f6efdc"/>';
  for(let y=40;y<400;y+=32)h+=`<path d="M0,${y} H400" stroke="#cfd8ea" stroke-width="1.5"/>`;
@@ -602,7 +750,7 @@ const TT=[{x:830,y:818},{x:905,y:818},{x:980,y:818}];
 function turtleAt(i,k){const t=TT[i],x=900+(t.x-900)*k,y=640+(t.y-640)*k,s=.3+.7*k;const e=$('tt'+i);tr(e,`translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${s.toFixed(3)})`);e.setAttribute('opacity',Math.min(1,k*1.5).toFixed(2))}
 function gateOpen(k){$('w_door').setAttribute('opacity',(1-k).toFixed(2));$('w_portal').setAttribute('opacity',k.toFixed(2))}
 
-function applyScene(){const w=inWoods();show('sc_yard',!w);show('fg_yard',!w);show('sc_woods',w);show('fg_woods',w)}
+function applyScene(){['yard','woods','river'].forEach(n=>{show('sc_'+n,S.scene===n);show('fg_'+n,S.scene===n)})}
 function sync(){
  show('rakeW',!S.rakeTaken);show('hsRake',!S.rakeTaken);
  tr($('pileIn'),S.raked?'translate(1070,800) scale(1.25,.35) translate(-1070,-800)':'');show('hsLeaves',!S.raked);
@@ -612,13 +760,13 @@ function sync(){
  show('ladderRoll',!S.fed);tr($('ladder'),S.fed?'':'translate(0,350) scale(1,0) translate(0,-350)');
  doorOpen(S.open?1:0);
  show('w_glint',!S.whistle);[0,1,2].forEach(i=>turtleAt(i,S.bridge?1:0));show('hsStream',!S.bridge);
- gateOpen(S.gate?1:0);
+ gateOpen(S.gate?1:0);syncRiver();
  applyScene();renderInv()}
 
 /* ---------- облачка с репликами ---------- */
 const bubs=[];let VB={x:0,y:0,w:1600,h:900};
 function headOf(w){if(w==='maya')return{x:maya.x,y:maya.y-maya.s*258};if(w==='leo')return{x:leo.x,y:leo.y-leo.s*190};
- if(w==='crow')return{x:crow.x,y:crow.y-58};if(w==='owl')return{x:170,y:318};if(w==='turtle')return{x:905,y:770};return{x:895,y:262}}
+ if(w==='crow')return{x:crow.x,y:crow.y-58};if(w==='owl')return{x:170,y:318};if(w==='frog')return{x:346,y:536};if(w==='beaver')return{x:1360,y:520};if(w==='heron')return{x:1130,y:500};if(w==='fox')return{x:160,y:690};if(w==='duck')return{x:225,y:712};if(w==='reeds')return{x:975,y:596};if(w==='turtle')return{x:905,y:770};return{x:895,y:262}}
 function posB(b){const h=headOf(b.w),bw=b.bw/2+12;tr(b.o,`translate(${clamp(h.x,VB.x+bw,VB.x+VB.w-bw).toFixed(1)},${Math.max(h.y,VB.y+b.bh+40).toFixed(1)})`)}
 function wrap(t,n){const out=[];let cur='';t.split(' ').forEach(w=>{if(cur&&(cur+' '+w).length>n){out.push(cur);cur=w}else cur=cur?cur+' '+w:w});if(cur)out.push(cur);return out}
 function say(w,k,ms,icons){const txt=k?(P[k]?P[k][ru?0:1]:k):'';SND.voice(w,txt.length);
@@ -656,6 +804,7 @@ function burst(x,y,n){const ps=[];for(let i=0;i<n;i++)ps.push({e:el('path',{d:LE
  let pk=0;return tween(1700,k=>{const dt=(k-pk)*1.7;pk=k;ps.forEach(p=>{p.vy+=700*dt;p.vx*=1-dt*1.5;p.x+=p.vx*dt;p.y=Math.min(p.y+p.vy*dt,822);p.r+=p.vr*dt;
   tr(p.e,`translate(${p.x.toFixed(1)},${p.y.toFixed(1)}) rotate(${p.r.toFixed(0)}) scale(1.6)`);p.e.setAttribute('opacity',(1-Math.max(0,k-.7)/.3).toFixed(2))})}).then(()=>ps.forEach(p=>p.e.remove()))}
 function ambient(dt,now){
+ if(S.scene==='river'){riverAmb(dt,now);return}
  if(!inWoods()){
   falls.forEach(l=>{l.y+=l.vy*dt;l.x+=(Math.sin(now/800+l.ph)*40-12)*dt;l.r+=l.sp*dt;if(l.y>880)resetLeaf(l,false);tr(l.e,`translate(${l.x.toFixed(1)},${l.y.toFixed(1)}) rotate(${l.r.toFixed(0)}) scale(1.5)`)});
   flies.forEach(f=>{tr(f.e,`translate(${(f.bx+Math.sin(now/1900+f.ph)*45).toFixed(1)},${(f.by+Math.cos(now/1400+f.ph*1.7)*28).toFixed(1)})`);f.e.setAttribute('opacity',(.55+.45*Math.sin(now/500+f.ph)).toFixed(2))});
@@ -687,7 +836,8 @@ function view(dt){const W=innerWidth||1,H=innerHeight||1,a=W/H;let vh=900,vw=vh*
 /* ---------- взаимодействия ---------- */
 let busy=false,playing=false;
 const FX={door:282,window:110,porch:95,mailbox:600,tree:900,leaves:1070,cap:1075,rake:1215,pumpkins:490,shedWin:1380,shedDoor:1495,
- w_owl:170,w_stump:345,w_snail:575,w_stream:830,w_mush:1190,w_gate:1460};
+ w_owl:170,w_stump:345,w_snail:575,w_stream:830,w_mush:1190,w_gate:1460,
+ r_frog:346,r_animals:205,r_willow:690,r_reeds:975,r_heron:1120,r_beaver:1360,r_scales:1500};
 const H={
  door:{x:290,f:async()=>{SND.knock();await wait(600);zBoost=1.8;await say('maya','knock');await say('maya','sleeps');await say('leo','shh',1000)}},
  window:{x:150,f:async()=>{zBoost=1.8;await say('maya','window')}},
@@ -705,7 +855,14 @@ const H={
  w_snail:{x:650,f:snailF},
  w_stream:{x:700,f:async()=>{await say('maya','deep');await say('leo','help')},use:streamUse},
  w_mush:{x:1075,f:mushF},
- w_gate:{x:1345,f:gateF,use:async it=>{if(it==='lantern'){await gateF();return true}return false}}
+ w_gate:{x:1345,f:gateF,use:async it=>{if(it==='lantern'){await gateF();return true}return false}},
+ r_frog:{x:445,f:frogF,use:frogUse},
+ r_animals:{x:305,f:animalsF},
+ r_willow:{x:760,f:willowF},
+ r_reeds:{x:960,f:reedsF},
+ r_heron:{x:1055,f:heronF},
+ r_beaver:{x:1290,f:beaverF,use:beaverUse},
+ r_scales:{x:1425,f:scalesF,use:async it=>{if(it==='branch')return beaverUse(it);return false}}
 };
 async function act(id){const h=H[id];if(!h)return;busy=true;
  try{const lim=bounds()[1];
@@ -761,7 +918,7 @@ async function endYard(){leo.free=false;await Promise.all([walkC(maya,1480),walk
  place(180,95);sync();save();await wait(300);$('fade').style.opacity=0;await wait(900);await woodsIntro()}
 
 /* --- лес --- */
-async function woodsIntro(){busy=true;await tween(1200,k=>$('w_ring').setAttribute('opacity',(Math.sin(Math.PI*k)).toFixed(2)));
+async function woodsIntro(){busy=true;await chapter('chap2');await tween(1200,k=>$('w_ring').setAttribute('opacity',(Math.sin(Math.PI*k)).toFixed(2)));
  await say('leo','w1');await say('maya','w2');SND.hoot();await say('owl','owl0',3200);await say('leo','owlTalks');S.wIntro=1;save();busy=false}
 async function owlF(){SND.hoot();tr($('w_owl'),'translate(170,396)');setTimeout(()=>tr($('w_owl'),'translate(170,400)'),200);
  await say('owl',!S.whistle?'owlA':!S.bridge?'owlB':!S.lit?'owlC':'owlD',3000)}
@@ -785,7 +942,8 @@ async function gateF(){if(S.gate)return endWoods();
  S.gate=1;save();SND.ok();await tween(1200,k=>gateOpen(ease(k)));await say('leo','opens');await endWoods()}
 async function endWoods(){leo.free=false;await Promise.all([walkC(maya,1450),walkC(leo,1480)]);maya.dir=1;leo.dir=1;await say('maya','hand');
  await Promise.all([tween(900,k=>{maya.op=1-k;maya.y=812-k*40}),tween(900,k=>{leo.op=1-k;leo.y=798-k*40})]);
- $('fade').style.opacity=1;SND.end();await wait(1700);S.done=1;save();playing=false;showEnd(2)}
+ $('fade').style.opacity=1;SND.end();await wait(1700);
+ S.scene='river';S.inv=S.inv.filter(x=>x!=='lantern'&&x!=='lantern0');place(170,90);sync();save();await wait(300);$('fade').style.opacity=0;await wait(900);await riverIntro()}
 function showEnd(n){$('eT').textContent=L.end(n);$('end').classList.add('on')}
 
 /* ---------- крупные планы ---------- */
@@ -849,8 +1007,108 @@ function openRunes(){return new Promise(res=>{cuDone=res;cuS.setAttribute('viewB
   if(st.every(v=>v)){done=true;setTimeout(()=>{SND.ok();haptic('heavy');setTimeout(()=>closeCu(true),900)},300)}}));
  $('rReset').addEventListener('pointerdown',e=>{e.stopPropagation();if(done)return;st=init.slice();render();SND.whoosh()})})}
 
+/* ---------- глава 3: река ---------- */
+const rreeds=[];
+function buildRiver(){
+ for(let i=0;i<20;i++){const x=575+i*12+rnd(-4,4),y=450+rnd(0,40);el('path',{d:`M${x.toFixed(0)},${y.toFixed(0)} q${rnd(-8,8).toFixed(0)},70 ${rnd(-5,5).toFixed(0)},${rnd(150,230).toFixed(0)}`},$('r_willow'))}
+ [920,975,1030].forEach(bx=>{const g=el('g',{},$('r_reeds'));rreeds.push({g,bx});
+  for(let j=0;j<6;j++){const x=bx+rnd(-22,22),top=rnd(600,650);el('path',{d:`M${x.toFixed(0)},728 Q${(x+rnd(-6,6)).toFixed(0)},690 ${(x+rnd(-10,10)).toFixed(0)},${top.toFixed(0)}`},g);
+   if(j%2===0)el('ellipse',{cx:(x+rnd(-3,3)).toFixed(0),cy:(top+22).toFixed(0),rx:5,ry:14,fill:'#7a4a24',stroke:'none'},g)}})}
+function riverAmb(dt,now){
+ $('r_shim').setAttribute('stroke-dashoffset',(-(now/30)%110).toFixed(1));
+ $('r_tower').setAttribute('opacity',(.55+.45*Math.sin(now/500)).toFixed(2));
+ rreeds.forEach((r,i)=>tr(r.g,`rotate(${(Math.sin(now/900+i*1.3)*3).toFixed(2)} ${r.bx} 728)`));
+ tr($('r_willow'),`translate(${(Math.sin(now/1300)*4).toFixed(1)},0)`);
+ const p=(now%6000)/6000,f=$('r_fish');
+ if(p<.12){const k=p/.12;tr(f,`translate(${(500+k*70).toFixed(1)},${(650-Math.sin(Math.PI*k)*70).toFixed(1)}) rotate(${(-50+100*k).toFixed(0)})`);f.setAttribute('opacity',1)}else f.setAttribute('opacity',0);
+ tr($('r_frogEyes'),(now%3900)<140?'translate(0,-44) scale(1,.15) translate(0,44)':'');
+ tr($('r_raft'),`translate(360,${(606+Math.sin(now/700)*2).toFixed(1)})`)}
+function syncRiver(){show('r_branch',!S.branch);show('r_oar',!S.oarFree);show('r_raftOar',!!S.oarGiven);
+ tr($('r_sluice'),S.oarFree?'translate(0,-60)':'');show('r_animals',!S.crossed);show('hsAnim',!S.crossed)}
+async function chapter(k){const e=$('chap');e.textContent=P[k][ru?0:1];e.style.opacity=1;await wait(2300);e.style.opacity=0;await wait(500)}
+async function riverIntro(){busy=true;await chapter('chap3');await say('maya','r1');await say('leo','r2');S.rIntro=1;save();busy=false}
+async function crossAndGo(){await say('frog','frog3');const ok=await openCross();if(!ok)return;S.crossed=1;syncRiver();save();await say('frog','frogGo');await endRiver()}
+async function frogF(){if(!S.oarGiven){await say('frog','frog1');return}if(!S.crossed)return crossAndGo();await endRiver()}
+async function frogUse(it){if(it!=='oar'||S.oarGiven)return false;delItem('oar');S.oarGiven=1;syncRiver();SND.pick();await say('frog','frog2');await crossAndGo();return true}
+async function animalsF(){await say('fox','fox');await say('duck','duck')}
+async function willowF(){if(S.branch){await say('maya','willowEmpty');return}
+ leo.free=false;await walkC(leo,815);leo.dir=1;for(let i=0;i<2;i++){SND.boing();await tween(420,k=>{leo.y=798-Math.sin(Math.PI*k)*45})}
+ await say('leo','willowLeo');await walkC(leo,700);leo.dir=1;
+ await walkC(maya,805);maya.dir=1;maya.armUp=-165;await tween(400,k=>{maya.y=812-Math.sin(Math.PI*k)*40});
+ show('r_branch',0);S.branch=1;maya.armUp=0;addItem('branch');leo.free=true;await say('maya','willowMaya')}
+let reedsTalked=false;
+async function reedsF(){SND.voice('reeds');await say('reeds',!S.branch?'reedsA':!S.fedB?'reedsB':!S.oarFree?'reedsC':'reedsD',3000);
+ if(!reedsTalked){reedsTalked=true;await say('leo','reedsLeo')}}
+async function heronF(){await say('heron',S.oarGiven?'heron2':'heron1',2600)}
+async function beaverF(){if(!S.fedB){await say('beaver','beaver1');return}if(!S.oarFree){await say('beaver','beaver3');return}await say('beaver','beaverThx')}
+async function beaverUse(it){if(it!=='branch'||S.fedB)return false;delItem('branch');SND.munch();S.fedB=1;save();await say('beaver','beaver2');return true}
+async function scalesF(){if(!S.fedB){await say('maya','scalesNo');return}if(S.oarFree){await say('beaver','beaverThx');return}
+ const ok=await openScales();if(!ok)return;
+ SND.splash();await tween(700,k=>tr($('r_sluice'),`translate(0,${(-60*ease(k)).toFixed(1)})`));
+ const o=$('r_oar'),hx=maya.x-1490,hy=maya.y-120-600;
+ await tween(900,k=>tr(o,`translate(${(hx*k).toFixed(1)},${(hy*k-Math.sin(Math.PI*k)*120).toFixed(1)})`));
+ S.oarFree=1;show('r_oar',0);tr(o,'');addItem('oar');await say('beaver','beaverOk');await say('maya','oarGot')}
+async function endRiver(){leo.free=false;await Promise.all([walkC(maya,370),walkC(leo,330)]);maya.dir=-1;leo.dir=-1;await say('maya','hand');
+ await Promise.all([tween(1100,k=>{maya.y=812-k*170;maya.s=1.05-k*.3;maya.op=1-k*k}),tween(1100,k=>{leo.y=798-k*160;leo.s=1-k*.3;leo.op=1-k*k})]);
+ $('fade').style.opacity=1;SND.end();await wait(1700);S.done=1;save();playing=false;showEnd(3)}
+
+/* переправа: лиса, утёнок, зерно */
+function openCross(){return new Promise(res=>{cuDone=res;cuS.setAttribute('viewBox','0 0 600 440');
+ const IT=['fox','duck','grain'],LX={fox:18,duck:68,grain:118},RX={fox:436,duck:486,grain:536};
+ let pos={fox:'L',duck:'L',grain:'L'},side='L',bx=175,anim=false,done=false;
+ const rule=wrap(P.crossRule[ru?0:1],46);
+ let h='<rect width="600" height="440" rx="22" fill="#1c3550"/><text id="crT" x="300" y="34" text-anchor="middle" font-size="19" font-weight="bold" fill="#fff6dc" font-family="Trebuchet MS,Arial,sans-serif">'+
+  rule.map((l,i)=>`<tspan x="300" dy="${i?24:0}">${l}</tspan>`).join('')+'</text>';
+ h+='<g transform="translate(0,6)"><use href="#ic-fox" x="110" y="70" width="44" height="44"/><use href="#ic-cross" x="152" y="76" width="32" height="32"/><use href="#ic-duck" x="184" y="70" width="44" height="44"/>'+
+  '<use href="#ic-duck" x="372" y="70" width="44" height="44"/><use href="#ic-cross" x="414" y="76" width="32" height="32"/><use href="#ic-grain" x="446" y="70" width="44" height="44"/></g>';
+ h+='<rect x="0" y="170" width="172" height="270" fill="#5a8a3a"/><rect x="428" y="170" width="172" height="270" fill="#5a8a3a"/><rect x="172" y="170" width="256" height="270" fill="#2d6a9a"/>'+
+  '<path d="M190,250 h60 M300,230 h70 M210,350 h80 M320,380 h60" stroke="#9fd8ff" stroke-width="3" stroke-linecap="round" opacity=".6"/>'+
+  '<g id="cBoat"><rect id="cRaft" x="0" y="300" width="120" height="22" rx="10" fill="#8a5a30" stroke="#5a3820" stroke-width="3"/><use href="#ic-frog" x="2" y="250" width="54" height="54"/></g>';
+ IT.forEach(k=>{h+=`<use id="ci_${k}" data-c="${k}" href="#ic-${k}" width="50" height="50"/>`});
+ h+='<g id="cGo"><circle cx="300" cy="398" r="30" fill="#ffcf5a" stroke="#b07a20" stroke-width="3"/><path d="M284,398 h32 m-10,-10 l10,10 l-10,10" stroke="#3a2410" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>';
+ cuS.innerHTML=h;cu.classList.add('on');
+ const render=()=>{tr($('cBoat'),`translate(${bx.toFixed(1)},0)`);tr($('cGo'),side==='L'?'':'translate(600,0) scale(-1,1)');
+  IT.forEach(k=>{const e=$('ci_'+k);let x,y=240;if(pos[k]==='L')x=LX[k];else if(pos[k]==='R')x=RX[k];else{x=bx+62;y=250}e.setAttribute('x',x.toFixed(1));e.setAttribute('y',y)})};
+ render();
+ const bad=b=>{const on=IT.filter(k=>pos[k]===b);return(on.includes('fox')&&on.includes('duck'))||(on.includes('duck')&&on.includes('grain'))};
+ const go=async()=>{if(anim||done)return;anim=true;const from=bx,to=side==='L'?305:175,left=side;SND.splash();
+  await tween(800,k=>{bx=from+(to-from)*ease(k);render()});side=side==='L'?'R':'L';IT.forEach(k=>{if(pos[k]==='B')pos[k]=side});render();
+  if(bad(left)){SND.fail();haptic('heavy');const t=$('crT');if(t){t.textContent=P.crossOops[ru?0:1]}
+   await wait(1500);pos={fox:'L',duck:'L',grain:'L'};side='L';bx=175;if($('crT'))$('crT').innerHTML=rule.map((l,i)=>`<tspan x="300" dy="${i?24:0}">${l}</tspan>`).join('');render();anim=false;return}
+  if(IT.every(k=>pos[k]==='R')){done=true;SND.ok();haptic('heavy');setTimeout(()=>closeCu(true),1100)}
+  anim=false};
+ cuS.querySelectorAll('[data-c]').forEach(e=>e.addEventListener('pointerdown',ev=>{ev.stopPropagation();if(anim||done)return;const k=e.getAttribute('data-c');
+  if(pos[k]==='B'){pos[k]=side;SND.click()}
+  else if(pos[k]===side){IT.forEach(o=>{if(pos[o]==='B')pos[o]=side});pos[k]='B';SND.click()}
+  else{SND.fail();return}
+  haptic();render()}));
+ $('cGo').addEventListener('pointerdown',e=>{e.stopPropagation();go()});$('cRaft').addEventListener('pointerdown',e=>{e.stopPropagation();go()})})}
+
+/* весы: уравновесь камнями */
+function openScales(){return new Promise(res=>{cuDone=res;cuS.setAttribute('viewBox','0 0 600 500');
+ const W=[1,2,3,5,8],target=7+Math.floor(Math.random()*6),on=new Set();let ang=0,done=false;
+ const txt=wrap(P.scalesTxt[ru?0:1],44);
+ let h='<rect width="600" height="500" rx="22" fill="#3a2a1e"/><text x="300" y="34" text-anchor="middle" font-size="19" font-weight="bold" fill="#fff6dc" font-family="Trebuchet MS,Arial,sans-serif">'+
+  txt.map((l,i)=>`<tspan x="300" dy="${i?24:0}">${l}</tspan>`).join('')+'</text>';
+ h+='<path d="M286,350 V150 H314 V350Z M240,350 H360" fill="#8a5a30" stroke="#5a3820" stroke-width="5"/><g id="sBeam"><path d="M120,150 H480" stroke="#6a4020" stroke-width="12" stroke-linecap="round"/></g><circle cx="300" cy="150" r="10" fill="#d7a842"/>';
+ h+='<g id="sPL"><path d="M0,0 L-50,80 M0,0 L50,80" stroke="#c9a46b" stroke-width="3"/><path d="M-62,80 Q0,110 62,80Z" fill="#b08040"/><rect x="-30" y="36" width="60" height="46" rx="8" fill="#6a6a72" stroke="#44444c" stroke-width="3"/><text x="0" y="70" text-anchor="middle" font-size="28" font-weight="900" fill="#fff" font-family="Arial,sans-serif">'+target+'</text></g>';
+ h+='<g id="sPR"><path d="M0,0 L-50,80 M0,0 L50,80" stroke="#c9a46b" stroke-width="3"/><path d="M-62,80 Q0,110 62,80Z" fill="#b08040"/></g>';
+ h+='<rect x="60" y="400" width="480" height="80" rx="20" fill="#5a4030"/>';
+ W.forEach((w,i)=>{const r=16+w*2;h+=`<g id="st${i}" data-st="${i}"><circle r="${r}" fill="#9aa0aa" stroke="#5a606a" stroke-width="3"/><text y="9" text-anchor="middle" font-size="24" font-weight="900" fill="#2a2a32" font-family="Arial,sans-serif">${w}</text></g>`});
+ cuS.innerHTML=h;cu.classList.add('on');
+ const sum=()=>[...on].reduce((a,i)=>a+W[i],0);
+ const render=()=>{const a=ang*Math.PI/180,c=Math.cos(a),s=Math.sin(a),lx=300-180*c,ly=150-180*s,rx=300+180*c,ry=150+180*s;
+  tr($('sBeam'),`rotate(${ang.toFixed(2)} 300 150)`);tr($('sPL'),`translate(${lx.toFixed(1)},${ly.toFixed(1)})`);tr($('sPR'),`translate(${rx.toFixed(1)},${ry.toFixed(1)})`);
+  let k=0;const n=on.size;W.forEach((w,i)=>{const r=16+w*2,e=$('st'+i);if(on.has(i)){const x=rx+(k-(n-1)/2)*Math.min(34,110/Math.max(1,n)),y=ry+80-r;k++;tr(e,`translate(${x.toFixed(1)},${y.toFixed(1)})`)}else tr(e,`translate(${100+i*100},440)`)})};
+ const settle=()=>{const want=clamp((sum()-target)*3,-16,16),from=ang;tween(350,k=>{ang=from+(want-from)*ease(k);render()}).then(()=>{
+  if(!done&&sum()===target){done=true;SND.ok();haptic('heavy');setTimeout(()=>closeCu(true),1100)}})};
+ ang=-16;render();
+ cuS.querySelectorAll('[data-st]').forEach(e=>e.addEventListener('pointerdown',ev=>{ev.stopPropagation();if(done)return;const i=+e.getAttribute('data-st');
+  if(on.has(i))on.delete(i);else on.add(i);SND.click();haptic();settle()}))})}
+
 /* ---------- подсказка ---------- */
 function nextGoal(){const has=x=>S.inv.includes(x);
+ if(S.scene==='river'){if(!S.branch)return['hr_willow','r_willow'];if(!S.fedB)return['hr_beaver','r_beaver'];if(!S.oarFree)return['hr_scales','r_scales'];if(!S.oarGiven)return['hr_frog','r_frog'];return['hr_cross','r_frog']}
  if(inWoods()){if(!S.whistle)return['h_stump','w_stump'];if(!S.bridge)return['h_stream','w_stream'];if(!S.lit)return['h_mush','w_mush'];return['h_gate','w_gate']}
  if(!S.crowGone){if(has('cap'))return['h_crow','mailbox'];if(S.raked)return['h_cap','cap'];if(S.rakeTaken)return['h_leaves','leaves'];return['h_rake','rake']}
  if(!S.mailOpen)return['h_mail','mailbox'];
@@ -872,17 +1130,17 @@ svg.addEventListener('pointerdown',e=>{ac();if(busy||!playing)return;const h=e.t
  const p=toWorld(e);walkC(maya,p.x)});
 
 /* ---------- вступление и меню ---------- */
-async function intro(){busy=true;await wait(500);await say('leo','intro1');camOv=1420;await wait(1800);
+async function intro(){busy=true;await wait(300);await chapter('chap1');await say('leo','intro1');camOv=1420;await wait(1800);
  camOv=null;await wait(900);await say('maya','intro2');S.intro=1;save();busy=false;toast(L.hint,7000)}
 $('tSub').textContent=L.sub;$('bPlay').textContent=S.intro?L.cont:L.play;$('bNew').textContent=L.neu;$('bNew').style.display=S.intro?'':'none';
 $('eS').textContent=L.soon;$('bAgain').textContent=L.again;
 $('bPlay').addEventListener('click',()=>{ac();startMusic();$('title').classList.remove('on');playing=true;
- if(!S.intro)intro();else if(inWoods()&&!S.wIntro)woodsIntro()});
+ if(!S.intro)intro();else if(inWoods()&&!S.wIntro)woodsIntro();else if(S.scene==='river'&&!S.rIntro)riverIntro()});
 const restart=()=>{try{localStorage.removeItem(KEY)}catch(e){}location.reload()};
 $('bNew').addEventListener('click',restart);$('bAgain').addEventListener('click',restart);
 
 /* ---------- запуск ---------- */
-build();if(inWoods())place(180,95);sync();
+build();if(inWoods())place(180,95);if(S.scene==='river')place(170,90);sync();
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
  upC(maya,dt,now);followLeo();upC(leo,dt,now);view(dt);ambient(dt,now);bubs.forEach(posB);requestAnimationFrame(loop)}
