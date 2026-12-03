@@ -1,0 +1,893 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Lantern Hollow</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0e1238;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;font-family:"Trebuchet MS",system-ui,sans-serif}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block}
+[data-hs]{fill:transparent;cursor:pointer}
+.tw{animation:tw 3s ease-in-out infinite}
+@keyframes tw{50%{opacity:.2}}
+.pop{animation:pop .3s cubic-bezier(.3,1.6,.5,1) both;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes pop{from{transform:scale(.2);opacity:0}to{transform:scale(1);opacity:1}}
+.flash{animation:flash .5s ease-in-out 4}
+@keyframes flash{50%{fill:rgba(255,240,150,.45)}}
+#hud{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;padding:0 0 calc(10px + env(safe-area-inset-bottom));pointer-events:none;z-index:2}
+#inv{display:flex;gap:8px;padding:8px 10px;background:rgba(20,16,40,.55);border-radius:18px;pointer-events:auto;visibility:hidden}
+.slot{width:56px;height:56px;border-radius:14px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;transition:transform .15s,background .15s}
+.slot svg{width:44px;height:44px}
+.slot.sel{background:#ffd774;transform:translateY(-8px) scale(1.08)}
+.slot.new{animation:newi .6s}
+@keyframes newi{40%{transform:scale(1.35)}}
+.btn{position:fixed;top:calc(10px + env(safe-area-inset-top));width:46px;height:46px;border-radius:50%;border:0;background:rgba(20,16,40,.55);color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;padding:0;z-index:2}
+#bHint{right:10px}#bSnd{right:64px}
+.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(6,8,26,.86);z-index:5}
+.ov.on{display:flex}
+#cuSvg{width:100%;height:100%}
+#cuX{position:fixed;top:calc(10px + env(safe-area-inset-top));right:10px;z-index:6}
+.tile{transition:transform .25s ease}
+#title,#end{flex-direction:column;color:#fff6dc;text-align:center;background:radial-gradient(circle at 50% 38%,rgba(58,52,116,.8) 0,rgba(14,12,40,.92) 72%)}
+#title h1,#end h1{font-size:44px;margin:6px 0 2px;letter-spacing:1px;text-shadow:0 3px 0 #6b3d1a,0 0 24px #ffb84a}
+#title p,#end p{margin:4px 18px;font-size:18px;opacity:.88}
+.big{margin-top:16px;border:0;border-radius:28px;padding:14px 38px;font-size:22px;font-weight:bold;background:#ffcf5a;color:#3a2410;box-shadow:0 5px 0 #b07a20;font-family:inherit}
+.big.alt{background:#7f78c9;color:#fff;box-shadow:0 5px 0 #4a4490;font-size:17px;padding:10px 26px}
+.lant{width:140px;height:140px;animation:sway 3s ease-in-out infinite;transform-origin:50% 0}
+@keyframes sway{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+#fade{position:fixed;inset:0;background:#fff8e0;opacity:0;pointer-events:none;transition:opacity 1.3s;z-index:4}
+#toast{position:fixed;left:50%;top:calc(66px + env(safe-area-inset-top));transform:translateX(-50%);max-width:82%;background:rgba(20,16,40,.8);color:#fff6dc;padding:10px 16px;border-radius:14px;font-size:16px;text-align:center;opacity:0;transition:opacity .5s;pointer-events:none;z-index:3}
+</style>
+</head>
+<body>
+<svg id="game" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+<defs>
+ <linearGradient id="gSky" x1="0" y1="-500" x2="0" y2="660" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#0b0f30"/><stop offset=".55" stop-color="#2a2d6a"/><stop offset=".82" stop-color="#7a4f88"/><stop offset="1" stop-color="#f0956a"/></linearGradient>
+ <linearGradient id="gGround" x1="0" y1="640" x2="0" y2="1000" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#40603a"/><stop offset="1" stop-color="#1d2e1c"/></linearGradient>
+ <radialGradient id="gMoon"><stop offset="0" stop-color="#fff4d6" stop-opacity=".45"/><stop offset="1" stop-color="#fff4d6" stop-opacity="0"/></radialGradient>
+ <radialGradient id="gWarm"><stop offset="0" stop-color="#ffd27a" stop-opacity=".85"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
+ <radialGradient id="gFly"><stop offset="0" stop-color="#fff7a8"/><stop offset=".3" stop-color="#ffe066" stop-opacity=".7"/><stop offset="1" stop-color="#ffe066" stop-opacity="0"/></radialGradient>
+ <pattern id="pLat" width="22" height="22" patternUnits="userSpaceOnUse"><rect width="22" height="22" fill="#2a1c15"/><path d="M0,0 L22,22 M22,0 L0,22" stroke="#5a3d2a" stroke-width="3"/></pattern>
+
+ <symbol id="ic-sparkle" viewBox="0 0 64 64"><path d="M32,6 L37,27 L58,32 L37,37 L32,58 L27,37 L6,32 L27,27Z" fill="#ffd84d" stroke="#c99a1a" stroke-width="2"/><path d="M50,6 l2,6 6,2 -6,2 -2,6 -2,-6 -6,-2 6,-2z" fill="#fff0a0"/></symbol>
+ <symbol id="ic-cookie" viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="#d39a55" stroke="#a46d33" stroke-width="3"/><circle cx="24" cy="24" r="4" fill="#5a3418"/><circle cx="38" cy="22" r="3.5" fill="#5a3418"/><circle cx="40" cy="38" r="4" fill="#5a3418"/><circle cx="26" cy="40" r="3" fill="#5a3418"/><circle cx="33" cy="31" r="2.5" fill="#5a3418"/></symbol>
+ <symbol id="ic-rake" viewBox="0 0 64 64"><path d="M12,58 L42,18" stroke="#a0703f" stroke-width="5" stroke-linecap="round"/><path d="M32,8 L58,26" stroke="#777" stroke-width="5" stroke-linecap="round"/><path d="M36,11 l4,-7 M43,16 l4,-7 M50,21 l4,-7 M57,26 l4,-7" stroke="#777" stroke-width="3" stroke-linecap="round"/></symbol>
+ <symbol id="ic-cap" viewBox="0 0 64 64"><circle cx="32" cy="32" r="21" fill="#cfd3dc" stroke="#7d8290" stroke-width="6" stroke-dasharray="4 3"/><circle cx="32" cy="32" r="12" fill="#e84a3a"/><path d="M25,30 h14" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M46,8 l2,5 5,2 -5,2 -2,5 -2,-5 -5,-2 5,-2z" fill="#fff6b0"/></symbol>
+ <symbol id="ic-lantern" viewBox="0 0 64 64"><circle cx="32" cy="36" r="27" fill="#ffd774" opacity=".35"/><path d="M32,4 v9" stroke="#4a3a2a" stroke-width="3"/><path d="M24,13 h16 v6 h-16z" fill="#4a3a2a"/><path d="M22,19 h20 l-2,31 h-16z" fill="#ffd774" stroke="#4a3a2a" stroke-width="3" stroke-linejoin="round"/><path d="M19,50 h26 v6 h-26z" fill="#4a3a2a"/><path d="M32,27 q6,8 0,15 q-6,-7 0,-15z" fill="#ff8a2a"/></symbol>
+ <symbol id="ic-moon" viewBox="0 0 64 64"><path d="M38,6 A27,27 0 1 0 58,44 A21,21 0 1 1 38,6Z" fill="#ffe9a8" stroke="#c9a94a" stroke-width="2.5"/></symbol>
+ <symbol id="ic-acorn" viewBox="0 0 64 64"><path d="M32,9 v9" stroke="#5a3418" stroke-width="4" stroke-linecap="round"/><path d="M14,30 Q32,12 50,30 Q50,36 45,36 H19 Q14,36 14,30Z" fill="#7a4a24"/><path d="M19,36 h26 Q47,54 32,59 Q17,54 19,36Z" fill="#d0903e" stroke="#9a6224" stroke-width="2"/></symbol>
+ <symbol id="ic-leaf" viewBox="0 0 64 64"><path d="M32,5 L38,20 L51,13 L46,28 L59,32 L46,38 L51,51 L36,45 L32,59 L28,45 L13,51 L18,38 L5,32 L18,28 L13,13 L26,20Z" fill="#e0622a" stroke="#a63e18" stroke-width="2" stroke-linejoin="round"/><path d="M32,22 V60" stroke="#a63e18" stroke-width="2.5"/></symbol>
+ <symbol id="ic-star" viewBox="0 0 64 64"><path d="M32,5 L39,24 L59,24 L43,36 L49,57 L32,45 L15,57 L21,36 L5,24 L25,24Z" fill="#8ad0ff" stroke="#3a8ac0" stroke-width="2.5" stroke-linejoin="round"/></symbol>
+ <symbol id="ic-pumpkin" viewBox="0 0 64 64"><ellipse cx="32" cy="38" rx="25" ry="19" fill="#f08a24" stroke="#b85a10" stroke-width="2"/><path d="M32,19 Q22,38 32,57 M32,19 Q42,38 32,57" stroke="#b85a10" stroke-width="2" fill="none"/><path d="M32,20 q2,-9 9,-11" stroke="#4a7a2a" stroke-width="4" fill="none" stroke-linecap="round"/></symbol>
+ <symbol id="ic-q" viewBox="0 0 64 64"><text x="32" y="51" text-anchor="middle" font-size="50" font-weight="900" fill="#3a6fd8" font-family="Arial,sans-serif">?</text></symbol>
+ <symbol id="ic-excl" viewBox="0 0 64 64"><text x="32" y="51" text-anchor="middle" font-size="50" font-weight="900" fill="#e2453b" font-family="Arial,sans-serif">!</text></symbol>
+ <symbol id="ic-zzz" viewBox="0 0 64 64"><g font-family="Arial,sans-serif" font-weight="900" fill="#5a6fd8"><text x="6" y="58" font-size="28">z</text><text x="24" y="40" font-size="23">z</text><text x="41" y="23" font-size="18">z</text></g></symbol>
+ <symbol id="ic-cross" viewBox="0 0 64 64"><path d="M16,16 L48,48 M48,16 L16,48" stroke="#e23b3b" stroke-width="9" stroke-linecap="round"/></symbol>
+ <symbol id="ic-heart" viewBox="0 0 64 64"><path d="M32,54 C10,38 6,26 14,17 C21,10 29,13 32,20 C35,13 43,10 50,17 C58,26 54,38 32,54Z" fill="#ff5a7a"/><path d="M18,22 q4,-5 9,-3" stroke="#ffc0cc" stroke-width="3" fill="none" stroke-linecap="round"/></symbol>
+ <symbol id="ic-ladder" viewBox="0 0 64 64"><path d="M20,5 V59 M44,5 V59 M20,15 H44 M20,27 H44 M20,39 H44 M20,51 H44" stroke="#a0703f" stroke-width="4.5" stroke-linecap="round"/></symbol>
+ <symbol id="ic-spider" viewBox="0 0 64 64"><path d="M32,3 V17" stroke="#999" stroke-width="1.5"/><path d="M24,31 L8,20 M24,35 L6,35 M24,39 L8,49 M27,42 L17,57 M40,31 L56,20 M40,35 L58,35 M40,39 L56,49 M37,42 L47,57" stroke="#222" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="32" cy="37" rx="12" ry="11" fill="#222"/><circle cx="32" cy="25" r="7.5" fill="#222"/><circle cx="29" cy="24" r="2.6" fill="#fff"/><circle cx="35" cy="24" r="2.6" fill="#fff"/></symbol>
+ <symbol id="ic-mail" viewBox="0 0 64 64"><rect x="29" y="42" width="6" height="18" fill="#6b4a2e"/><path d="M9,44 V28 Q9,15 24,15 H42 Q55,15 55,28 V44Z" fill="#4a78c2" stroke="#2c4f8a" stroke-width="2.5"/><rect x="47" y="20" width="4" height="14" fill="#e44"/><rect x="47" y="20" width="12" height="7" fill="#e44"/></symbol>
+ <symbol id="ic-raccoon" viewBox="0 0 64 64"><path d="M11,24 L16,8 L27,20Z M53,24 L48,8 L37,20Z" fill="#6d707c"/><ellipse cx="32" cy="36" rx="23" ry="19" fill="#9a9daa"/><path d="M10,34 Q32,22 54,34 Q46,42 32,38 Q18,42 10,34Z" fill="#26262e"/><circle cx="22" cy="33" r="4" fill="#fff"/><circle cx="42" cy="33" r="4" fill="#fff"/><circle cx="22" cy="33" r="1.8" fill="#111"/><circle cx="42" cy="33" r="1.8" fill="#111"/><ellipse cx="32" cy="45" rx="4.5" ry="3.2" fill="#26262e"/></symbol>
+ <symbol id="ic-drawing" viewBox="0 0 64 64"><g transform="rotate(-7 32 32)"><rect x="10" y="7" width="44" height="50" rx="3" fill="#f6efdc" stroke="#a89a78" stroke-width="2.5"/><path d="M18,40 V27 L28,19 L38,27 V40Z" fill="none" stroke="#3f8f4a" stroke-width="3" stroke-linejoin="round"/><circle cx="25" cy="31" r="4" fill="#ffd24a"/><path d="M16,50 h32" stroke="#d04a3a" stroke-width="3" stroke-dasharray="6 4"/></g></symbol>
+ <symbol id="ic-lock" viewBox="0 0 64 64"><path d="M20,30 V21 A12,12 0 0 1 44,21 V30" fill="none" stroke="#9aa0aa" stroke-width="6"/><rect x="13" y="28" width="38" height="29" rx="6" fill="#d7a842" stroke="#93701f" stroke-width="3"/><circle cx="32" cy="40" r="4" fill="#5a4010"/><rect x="30" y="40" width="4" height="9" fill="#5a4010"/></symbol>
+
+ <linearGradient id="gNight" x1="0" y1="-500" x2="0" y2="640" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#050b1e"/><stop offset=".6" stop-color="#10284a"/><stop offset="1" stop-color="#2a6a78"/></linearGradient>
+ <linearGradient id="gMoss" x1="0" y1="620" x2="0" y2="1000" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#1f4a44"/><stop offset="1" stop-color="#0b1f1b"/></linearGradient>
+ <linearGradient id="gWater" x1="0" y1="620" x2="0" y2="912" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#1a4a70"/><stop offset="1" stop-color="#2d84ac"/></linearGradient>
+ <symbol id="ic-whistle" viewBox="0 0 64 64"><path d="M6,28 H40 Q54,28 54,38 T40,48 H6Z" fill="#e8d8b0" stroke="#9a7a48" stroke-width="3"/><circle cx="20" cy="36" r="4" fill="#5a3a20"/><circle cx="32" cy="36" r="3" fill="#5a3a20"/><path d="M44,18 q5,-6 11,-3 M50,24 q6,-4 11,0" stroke="#5ab8ff" stroke-width="3" fill="none" stroke-linecap="round"/></symbol>
+ <symbol id="ic-turtle" viewBox="0 0 64 64"><circle cx="52" cy="38" r="8" fill="#8bc070"/><circle cx="55" cy="36" r="1.8" fill="#111"/><path d="M8,44 Q28,6 48,44Z" fill="#4f8a3a" stroke="#2e5a22" stroke-width="3"/><path d="M20,36 l6,-10 h6 l6,10z" fill="#7bb85a"/><path d="M14,44 v8 M40,44 v8" stroke="#8bc070" stroke-width="6" stroke-linecap="round"/></symbol>
+ <symbol id="ic-lantern0" viewBox="0 0 64 64"><path d="M32,4 v9" stroke="#4a4a52" stroke-width="3"/><path d="M24,13 h16 v6 h-16z" fill="#4a4a52"/><path d="M22,19 h20 l-2,31 h-16z" fill="#8a8f9c" stroke="#4a4a52" stroke-width="3" stroke-linejoin="round"/><path d="M19,50 h26 v6 h-26z" fill="#4a4a52"/><path d="M30,30 q4,4 0,8" stroke="#5a5f6a" stroke-width="2" fill="none"/></symbol>
+ <symbol id="ic-firefly" viewBox="0 0 64 64"><circle cx="32" cy="38" r="22" fill="#ffe066" opacity=".35"/><ellipse cx="22" cy="24" rx="10" ry="6" fill="#d8f0ff" opacity=".9"/><ellipse cx="42" cy="24" rx="10" ry="6" fill="#d8f0ff" opacity=".9"/><ellipse cx="32" cy="36" rx="8" ry="13" fill="#3a2a1a"/><ellipse cx="32" cy="44" rx="7" ry="7" fill="#fff27a"/><circle cx="32" cy="22" r="6" fill="#3a2a1a"/></symbol>
+ <symbol id="ic-rune" viewBox="0 0 64 64"><rect x="8" y="8" width="48" height="48" rx="10" fill="#56606c" stroke="#3a424c" stroke-width="3"/><circle cx="32" cy="32" r="18" fill="#7ff0e0" opacity=".5"/><path d="M32,14 L50,46 H14Z" fill="none" stroke="#e8fffb" stroke-width="4" stroke-linejoin="round"/></symbol>
+ <g id="drawArt"></g>
+</defs>
+
+<g id="world">
+<g id="sc_yard">
+ <rect x="-300" y="-1300" width="2200" height="2000" fill="url(#gSky)"/>
+ <g id="stars"></g>
+ <circle cx="1270" cy="175" r="130" fill="url(#gMoon)"/>
+ <circle cx="1270" cy="175" r="46" fill="#fff4d6"/><circle cx="1255" cy="163" r="8" fill="#ece0bd"/><circle cx="1284" cy="190" r="11" fill="#ece0bd"/><circle cx="1279" cy="157" r="5" fill="#ece0bd"/>
+ <path d="M-300,600 C0,520 200,560 400,540 S800,500 1000,545 S1400,515 1900,560 L1900,700 L-300,700Z" fill="#2b2d5e"/>
+ <g id="pines" fill="#1a1c3e"></g>
+ <path d="M-300,632 C100,585 300,612 600,592 S1100,602 1300,588 S1600,600 1900,602 L1900,700 L-300,700Z" fill="#212449"/>
+ <rect x="-300" y="640" width="2200" height="800" fill="url(#gGround)"/>
+ <g fill="#6d6a62" opacity=".7"><ellipse cx="440" cy="690" rx="26" ry="9"/><ellipse cx="505" cy="722" rx="28" ry="10"/><ellipse cx="575" cy="752" rx="30" ry="10"/></g>
+
+ <!-- дом бабушки -->
+ <g id="house">
+  <rect x="-90" y="330" width="510" height="300" fill="#a84a37"/>
+  <g id="siding" stroke="#923f2f" stroke-width="3"></g>
+  <rect x="300" y="190" width="46" height="100" fill="#6b3a2e"/><rect x="294" y="182" width="58" height="14" fill="#55302a"/>
+  <polygon points="-120,345 165,168 450,345" fill="#3b2c3e"/>
+  <polygon points="-120,345 450,345 438,360 -108,360" fill="#2a1f2d"/>
+  <circle cx="165" cy="270" r="27" fill="#ffd27a"/><path d="M165,243 V297 M138,270 H192" stroke="#3b2c3e" stroke-width="5"/><circle cx="165" cy="270" r="27" fill="none" stroke="#f3e3c3" stroke-width="6"/>
+  <circle cx="110" cy="480" r="160" fill="url(#gWarm)" opacity=".55"/>
+  <rect x="40" y="420" width="140" height="120" fill="#ffcf73"/>
+  <g fill="#7a4526"><path d="M68,540 L72,450 Q73,440 82,442 L86,540Z"/><path d="M84,540 Q82,484 106,478 Q130,484 128,540Z"/><circle cx="108" cy="464" r="15"/><circle cx="99" cy="449" r="8"/></g>
+  <circle cx="142" cy="528" r="9" fill="#d0503a"/><path d="M118,512 L150,500 M122,518 L152,510" stroke="#e8d0a0" stroke-width="2.5"/>
+  <path d="M40,420 h26 q-10,60 0,120 h-26z" fill="#c76a6a"/><path d="M180,420 h-26 q10,60 0,120 h26z" fill="#c76a6a"/>
+  <rect x="40" y="420" width="140" height="120" fill="none" stroke="#f3e3c3" stroke-width="8"/><path d="M110,420 V540 M40,480 H180" stroke="#f3e3c3" stroke-width="5"/>
+  <g id="zzz" fill="#fff3c4" font-family="Arial,sans-serif" font-weight="900"><text>z</text><text>z</text><text>z</text></g>
+  <rect x="236" y="462" width="92" height="148" rx="6" fill="#5b3a2a"/><rect x="248" y="476" width="30" height="50" rx="3" fill="#4a2e21"/><rect x="286" y="476" width="30" height="50" rx="3" fill="#4a2e21"/><rect x="248" y="538" width="68" height="58" rx="3" fill="#4a2e21"/><circle cx="314" cy="550" r="5" fill="#e0b050"/>
+  <circle cx="282" cy="500" r="17" fill="none" stroke="#d0702a" stroke-width="8" stroke-dasharray="6 3"/>
+  <circle cx="352" cy="470" r="44" fill="url(#gWarm)"/><rect x="345" y="458" width="14" height="22" rx="3" fill="#ffe7a0" stroke="#3b2c3e" stroke-width="3"/>
+  <rect x="-90" y="606" width="450" height="16" fill="#6e4a33"/>
+  <rect x="-90" y="622" width="450" height="40" fill="url(#pLat)"/>
+  <path d="M60,662 Q95,626 134,662Z" fill="#0b0705"/><circle cx="91" cy="652" r="2.2" fill="#ffef6a"/><circle cx="99" cy="652" r="2.2" fill="#ffef6a"/>
+  <rect x="355" y="616" width="90" height="16" fill="#7d5639"/><rect x="365" y="632" width="90" height="16" fill="#6e4a33"/><rect x="375" y="648" width="90" height="16" fill="#7d5639"/>
+ </g>
+
+ <g id="pumpkins">
+  <ellipse cx="490" cy="808" rx="62" ry="10" fill="#000" opacity=".25"/>
+  <ellipse cx="465" cy="790" rx="30" ry="22" fill="#e9822a"/><path d="M465,769 Q452,790 465,811 M465,769 Q478,790 465,811" stroke="#b85a10" stroke-width="2.5" fill="none"/><path d="M465,769 q1,-9 7,-12" stroke="#4a7a2a" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <ellipse cx="516" cy="794" rx="25" ry="19" fill="#f09530"/><path d="M516,776 q0,-8 5,-10" stroke="#4a7a2a" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path id="jackFace" d="M504,789 l5,-8 5,8z M519,789 l5,-8 5,8z M503,797 q13,12 26,0 l-4,5 -4,-3 -5,3 -4,-3 -5,3z" fill="#ffd34a"/>
+ </g>
+
+ <!-- почтовый ящик -->
+ <g id="mailbox">
+  <ellipse cx="600" cy="793" rx="30" ry="7" fill="#000" opacity=".25"/>
+  <rect x="593" y="640" width="14" height="153" fill="#6b4a2e"/>
+  <path d="M552,645 V600 Q552,575 578,575 H622 Q648,575 648,600 V645Z" fill="#4a78c2" stroke="#2c4f8a" stroke-width="3"/>
+  <path d="M566,602 Q566,588 580,586" stroke="#7ea4e0" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <rect x="640" y="590" width="6" height="40" fill="#c33"/><rect x="640" y="590" width="22" height="14" fill="#e44"/>
+  <path d="M552,645 V600 Q552,579 566,577 V645Z" fill="#141c34"/>
+  <g id="mbLid"><path d="M546,645 V600 Q546,577 566,575 L566,645Z" fill="#3a63a5" stroke="#2c4f8a" stroke-width="3"/><circle cx="552" cy="612" r="3" fill="#e0b050"/></g>
+ </g>
+
+ <!-- дуб и домик на дереве -->
+ <g id="tree">
+  <ellipse cx="905" cy="794" rx="95" ry="14" fill="#000" opacity=".28"/>
+  <g fill="#b8452a"><circle cx="760" cy="230" r="85"/><circle cx="1050" cy="220" r="90"/><circle cx="905" cy="110" r="105"/></g>
+  <g fill="#d9682e"><circle cx="820" cy="140" r="80"/><circle cx="990" cy="130" r="85"/><circle cx="700" cy="300" r="55"/><circle cx="1110" cy="300" r="60"/></g>
+  <path d="M855,795 C866,700 868,560 858,440 C850,390 826,350 790,318 L812,304 C842,330 868,360 880,398 C892,350 928,318 975,300 L988,316 C948,340 926,380 926,440 C920,560 934,700 958,795Z" fill="#5a3a26"/>
+  <path d="M884,760 C888,700 882,640 890,580 M912,720 C906,660 914,600 908,540" stroke="#4a2e1c" stroke-width="4" fill="none"/>
+  <g fill="#ee9a3c"><circle cx="880" cy="60" r="55"/><circle cx="1000" cy="70" r="45"/><circle cx="780" cy="110" r="45"/></g>
+  <path d="M822,350 L872,420 M988,350 L938,420" stroke="#6a4428" stroke-width="10"/>
+  <rect x="775" y="330" width="240" height="20" rx="4" fill="#7a4d2c"/>
+  <rect x="800" y="226" width="190" height="106" fill="#a56a3c"/>
+  <path d="M800,252 H990 M800,278 H990 M800,304 H990" stroke="#8a5530" stroke-width="3"/>
+  <polygon points="782,232 895,160 1008,232" fill="#7b3a2a"/>
+  <polygon points="782,232 1008,232 1000,242 790,242" fill="#5e2b20"/>
+  <path d="M868,332 V280 Q895,254 922,280 V332Z" fill="#160f0b"/>
+  <g id="raccIn" transform="translate(895,304)">
+   <path d="M-22,-12 L-17,-31 L-5,-17Z M22,-12 L17,-31 L5,-17Z" fill="#6d707c"/>
+   <ellipse cx="0" cy="0" rx="24" ry="19" fill="#9a9daa"/>
+   <path d="M-23,-2 Q0,-15 23,-2 Q14,6 0,2 Q-14,6 -23,-2Z" fill="#26262e"/>
+   <g id="raccEyes"><circle cx="-9" cy="-3" r="3.8" fill="#fff"/><circle cx="9" cy="-3" r="3.8" fill="#fff"/><circle cx="-9" cy="-3" r="1.7" fill="#111"/><circle cx="9" cy="-3" r="1.7" fill="#111"/></g>
+   <ellipse cx="0" cy="8" rx="4.5" ry="3.2" fill="#26262e"/>
+   <ellipse cx="-14" cy="22" rx="8" ry="5" fill="#6d707c"/><ellipse cx="14" cy="22" rx="8" ry="5" fill="#6d707c"/>
+  </g>
+  <rect x="945" y="256" width="30" height="30" fill="#ffd27a" opacity=".85"/><path d="M943,258 L977,284 M977,258 L943,284" stroke="#6a4428" stroke-width="5"/>
+  <g transform="rotate(-6 835 276)"><rect x="815" y="262" width="40" height="28" rx="3" fill="#e8d6a8"/><g fill="#7a4a24"><ellipse cx="835" cy="280" rx="6" ry="5"/><circle cx="826" cy="271" r="2.6"/><circle cx="832" cy="268" r="2.6"/><circle cx="838" cy="268" r="2.6"/><circle cx="844" cy="271" r="2.6"/></g></g>
+  <g fill="#e7803a"><circle cx="755" cy="335" r="36"/><circle cx="1058" cy="328" r="40"/></g>
+  <rect id="ladderRoll" x="878" y="348" width="44" height="18" rx="9" fill="#c9a46b" stroke="#8a6a3a" stroke-width="2"/>
+  <g id="ladder"><path d="M884,350 V796 M916,350 V796" stroke="#c9a46b" stroke-width="5"/><g id="rungs" stroke="#a0703f" stroke-width="7" stroke-linecap="round"></g></g>
+ </g>
+
+ <!-- ворона -->
+ <g id="crow">
+  <path d="M-4,-28 Q22,-36 34,-14 L56,-6 L30,-3 Q14,4 -6,-2 Q-16,-14 -4,-28Z" fill="#1e1d2b"/>
+  <circle cx="-8" cy="-35" r="13" fill="#1e1d2b"/>
+  <path d="M-19,-38 L-37,-32 L-19,-29Z" fill="#e8a33a"/>
+  <circle cx="-11" cy="-38" r="3.4" fill="#fff"/><circle cx="-12" cy="-38" r="1.7" fill="#111"/>
+  <path id="crowWing" d="M2,-22 Q22,-28 32,-10 Q14,-8 2,-22Z" fill="#34334a"/>
+  <path d="M0,-2 L-2,5 M8,-2 L8,5" stroke="#e8a33a" stroke-width="2.5"/>
+  <circle id="crowCap" cx="-33" cy="-31" r="6" fill="#cfd3dc" stroke="#8a8e99" stroke-width="2" style="display:none"/>
+ </g>
+
+ <!-- куча листьев и крышка -->
+ <g id="pileIn">
+  <ellipse cx="1070" cy="802" rx="92" ry="16" fill="#000" opacity=".25"/>
+  <ellipse cx="1070" cy="795" rx="88" ry="20" fill="#9a4422"/>
+ </g>
+ <g id="capW" transform="translate(1075,812)"><circle r="9" fill="#cfd3dc" stroke="#7d8290" stroke-width="3" stroke-dasharray="3 2"/><circle r="5" fill="#e84a3a"/><g id="capGlint"><path d="M0,-22 L3,-3 L22,0 L3,3 L0,22 L-3,3 L-22,0 L-3,-3Z" fill="#fff6b0" opacity=".9"/></g></g>
+
+ <!-- забор и грабли -->
+ <g fill="#bfb194"><rect x="1120" y="702" width="200" height="10"/><rect x="1120" y="738" width="200" height="10"/>
+  <path d="M1125,690 l7,-12 7,12 v92 h-14z M1170,690 l7,-12 7,12 v92 h-14z M1215,690 l7,-12 7,12 v92 h-14z M1260,690 l7,-12 7,12 v92 h-14z M1300,690 l7,-12 7,12 v92 h-14z"/></g>
+ <g id="rakeW"><path d="M1192,800 L1232,614" stroke="#a0703f" stroke-width="7" stroke-linecap="round"/><path d="M1210,606 L1256,618" stroke="#777" stroke-width="7" stroke-linecap="round"/><path d="M1214,607 l-3,-13 M1224,610 l-3,-13 M1234,612 l-3,-13 M1244,615 l-3,-13 M1254,617 l-3,-13" stroke="#777" stroke-width="3"/></g>
+
+ <!-- сарай -->
+ <g id="shed">
+  <ellipse cx="1455" cy="786" rx="165" ry="14" fill="#000" opacity=".3"/>
+  <rect x="1320" y="470" width="270" height="312" fill="#5f7a5a"/>
+  <g id="planks" stroke="#4e6649" stroke-width="3"></g>
+  <polygon points="1298,482 1455,388 1612,482" fill="#46323a"/><polygon points="1298,482 1612,482 1602,494 1308,494" fill="#33242b"/>
+  <circle id="shedGlow" cx="1380" cy="550" r="115" fill="url(#gWarm)"/>
+  <rect x="1345" y="520" width="70" height="60" fill="#ffd774"/>
+  <path d="M1385,530 v5 M1379,535 h12 v4 h-12z M1377,539 h16 l-2,22 h-12z" fill="#ff9a2a" stroke="#6a4a2a" stroke-width="1.5"/>
+  <path d="M1380,520 V580 M1345,550 H1415" stroke="#3e2c22" stroke-width="5"/><rect x="1345" y="520" width="70" height="60" fill="none" stroke="#e8dcc0" stroke-width="6"/>
+  <rect x="1438" y="558" width="114" height="224" fill="#2a1d12"/>
+  <g id="shedLight" opacity="0"><rect x="1440" y="560" width="110" height="222" fill="#ffdf8a"/><circle cx="1495" cy="670" r="75" fill="#fff6c8"/><use href="#ic-lantern" x="1455" y="640" width="80" height="80"/></g>
+  <g id="shedDoor"><rect x="1440" y="560" width="110" height="222" fill="#7b5a3c"/><path d="M1444,572 H1546 M1444,770 H1546 M1448,764 L1542,578" stroke="#5c4128" stroke-width="10"/>
+   <g id="padlock" transform="translate(1458,668)"><path d="M-7,-2 V-10 A7,7 0 0 1 7,-10 V-2" fill="none" stroke="#aab" stroke-width="3.5"/><rect x="-10" y="-3" width="20" height="17" rx="3" fill="#d7a842"/></g></g>
+  <g id="cracks" stroke="#ffd774" stroke-width="3" stroke-linecap="round"><path d="M1441,600 V640 M1549,690 V740 M1470,781 H1520"/></g>
+ </g>
+ <polygon id="beam" points="1440,782 1550,782 1660,960 1330,960" fill="#ffdf8a" opacity="0"/>
+
+ <g id="flies"></g>
+
+ </g>
+ <g id="sc_woods" style="display:none">
+  <rect x="-300" y="-1300" width="2200" height="2000" fill="url(#gNight)"/>
+  <g id="w_stars"></g>
+  <circle cx="1150" cy="150" r="150" fill="url(#gMoon)"/>
+  <circle cx="1150" cy="150" r="58" fill="#e8fff4"/><circle cx="1132" cy="138" r="9" fill="#cfeee0"/><circle cx="1172" cy="168" r="12" fill="#cfeee0"/><circle cx="1160" cy="124" r="6" fill="#cfeee0"/>
+  <g id="w_far" fill="#143456"></g>
+  <g id="w_mid" fill="#0c223c"></g>
+  <rect x="-300" y="620" width="2200" height="800" fill="url(#gMoss)"/>
+  <path d="M-300,770 Q200,720 600,748 T1300,736 T1900,752 L1900,850 Q1300,836 700,852 T-300,846Z" fill="#2c5048" opacity=".55"/>
+  <ellipse id="w_ring" cx="170" cy="812" rx="115" ry="24" fill="none" stroke="#ffd774" stroke-width="6" opacity="0"/>
+
+  <path d="M-90,822 C-60,700 -70,500 -50,250 C-45,150 -60,0 -70,-300 L60,-300 C50,0 40,150 50,250 C70,500 60,700 90,822Z" fill="#1d1b2c"/>
+  <path d="M40,420 C100,400 170,410 240,395 L244,410 C170,425 100,420 44,440Z" fill="#1d1b2c"/>
+  <g id="w_owl" transform="translate(170,400)">
+   <ellipse cx="0" cy="-34" rx="26" ry="34" fill="#7a5a3a"/>
+   <ellipse cx="0" cy="-24" rx="16" ry="22" fill="#c9a77a"/>
+   <path d="M-22,-60 L-15,-76 L-7,-62Z M22,-60 L15,-76 L7,-62Z" fill="#7a5a3a"/>
+   <g id="w_owlEyes"><circle cx="-10" cy="-50" r="9.5" fill="#ffe36a"/><circle cx="10" cy="-50" r="9.5" fill="#ffe36a"/><circle cx="-10" cy="-50" r="4.2" fill="#111"/><circle cx="10" cy="-50" r="4.2" fill="#111"/></g>
+   <path d="M-4,-40 L0,-32 L4,-40Z" fill="#e8a33a"/>
+   <path d="M-8,-1 v7 M8,-1 v7" stroke="#e8a33a" stroke-width="3"/>
+  </g>
+
+  <ellipse cx="340" cy="810" rx="98" ry="14" fill="#000" opacity=".35"/>
+  <path d="M262,810 C270,760 268,700 272,660 L408,660 C412,700 410,760 418,810 Q340,824 262,810Z" fill="#5a4030"/>
+  <path d="M290,800 C292,760 288,720 294,680 M386,800 C384,760 390,720 384,684" stroke="#45301f" stroke-width="4" fill="none"/>
+  <ellipse cx="340" cy="660" rx="68" ry="16" fill="#c9a070"/><ellipse cx="340" cy="660" rx="46" ry="10" fill="none" stroke="#9a7048" stroke-width="3"/><ellipse cx="340" cy="660" rx="22" ry="5" fill="none" stroke="#9a7048" stroke-width="3"/>
+  <ellipse cx="345" cy="742" rx="22" ry="30" fill="#0d0805"/>
+  <g id="w_glint" transform="translate(345,748)"><path d="M0,-12 L2,-2 L12,0 L2,2 L0,12 L-2,2 L-12,0 L-2,-2Z" fill="#fff6b0"/></g>
+  <g fill="#7ff0e0"><ellipse cx="282" cy="720" rx="12" ry="6"/><ellipse cx="276" cy="740" rx="9" ry="5"/><ellipse cx="404" cy="770" rx="11" ry="5"/></g>
+
+  <rect x="560" y="690" width="24" height="122" rx="9" fill="#e8e0d0"/>
+  <path id="w_bigcap" d="M496,702 Q572,600 648,702 Q572,718 496,702Z" fill="#c0306a"/>
+  <g fill="#ffd3ea" opacity=".85"><circle cx="540" cy="680" r="9"/><circle cx="580" cy="660" r="7"/><circle cx="612" cy="684" r="8"/><circle cx="560" cy="697" r="5"/></g>
+  <g id="w_snail" transform="translate(600,662)">
+   <path d="M-26,0 Q-26,-8 -14,-8 H14 Q22,-8 26,-20 L30,-20 Q28,-4 18,0Z" fill="#a9d88a"/>
+   <path d="M24,-18 L22,-32 M28,-18 L32,-31" stroke="#a9d88a" stroke-width="3" stroke-linecap="round"/><circle cx="22" cy="-33" r="3" fill="#222"/><circle cx="32" cy="-32" r="3" fill="#222"/>
+   <circle cx="-4" cy="-16" r="15" fill="#e8a33a" stroke="#a8641a" stroke-width="2.5"/><path d="M-4,-16 m-8,0 a8,8 0 1 1 8,8 a5,5 0 1 1 -3,-6" fill="none" stroke="#a8641a" stroke-width="2.5"/>
+  </g>
+
+  <path d="M860,620 L930,620 L1062,912 L758,912Z" fill="url(#gWater)"/>
+  <g id="w_shim" stroke="#9fe0ff" stroke-width="3" stroke-linecap="round" opacity=".55" stroke-dasharray="18 34" fill="none"><path d="M878,632 L812,900"/><path d="M896,632 L900,900"/><path d="M914,632 L992,900"/></g>
+  <g fill="#4a5a66"><ellipse cx="768" cy="880" rx="26" ry="12"/><ellipse cx="800" cy="760" rx="18" ry="8"/><ellipse cx="1040" cy="860" rx="24" ry="11"/><ellipse cx="992" cy="740" rx="16" ry="7"/></g>
+  <g id="w_turtles">
+   <g id="tt0"><ellipse cx="0" cy="6" rx="42" ry="10" fill="#0d3550" opacity=".55"/><path d="M-38,4 Q0,-32 38,4Z" fill="#4f8a3a" stroke="#2e5a22" stroke-width="3"/><path d="M-14,-6 l8,-10 h12 l8,10z" fill="#6aa84f"/><circle cx="46" cy="-2" r="10" fill="#8bc070"/><circle cx="50" cy="-5" r="2.2" fill="#111"/></g>
+   <g id="tt1"><ellipse cx="0" cy="6" rx="42" ry="10" fill="#0d3550" opacity=".55"/><path d="M-38,4 Q0,-32 38,4Z" fill="#5a9a40" stroke="#2e5a22" stroke-width="3"/><path d="M-14,-6 l8,-10 h12 l8,10z" fill="#7bb85a"/><circle cx="46" cy="-2" r="10" fill="#8bc070"/><circle cx="50" cy="-5" r="2.2" fill="#111"/></g>
+   <g id="tt2"><ellipse cx="0" cy="6" rx="42" ry="10" fill="#0d3550" opacity=".55"/><path d="M-38,4 Q0,-32 38,4Z" fill="#46803a" stroke="#2e5a22" stroke-width="3"/><path d="M-14,-6 l8,-10 h12 l8,10z" fill="#62a048"/><circle cx="46" cy="-2" r="10" fill="#8bc070"/><circle cx="50" cy="-5" r="2.2" fill="#111"/></g>
+  </g>
+
+  <ellipse cx="1190" cy="792" rx="138" ry="34" fill="#1e4a3a" opacity=".6"/>
+  <g id="w_mushes"></g>
+  <g id="w_ffs" fill="#ffe066"></g>
+
+  <path d="M1360,802 V520 Q1460,396 1560,520 V802 H1520 V542 Q1460,462 1400,542 V802Z" fill="#5f6a76" stroke="#3e4650" stroke-width="4"/>
+  <path d="M1360,600 H1400 M1360,680 H1400 M1520,620 H1560 M1520,720 H1560 M1390,470 L1412,500 M1530,470 L1508,500 M1460,430 V462" stroke="#3e4650" stroke-width="4"/>
+  <path id="w_door" d="M1400,802 V542 Q1460,462 1520,542 V802Z" fill="#1d2630"/>
+  <g id="w_portal" opacity="0"><path d="M1400,802 V542 Q1460,462 1520,542 V802Z" fill="#7fd8ff"/><g id="w_swirl" stroke="#fff" stroke-width="5" fill="none" opacity=".8" stroke-linecap="round"><path d="M1460,660 m-50,0 a50,50 0 0 1 50,-50 a40,40 0 0 1 40,40 a30,30 0 0 1 -30,30 a20,20 0 0 1 -20,-20"/><path d="M1460,660 m50,0 a50,50 0 0 1 -50,50 a40,40 0 0 1 -40,-40"/></g></g>
+  <g id="w_runes" fill="#7ff0e0"></g>
+  <path d="M1366,560 C1340,600 1380,640 1356,690 C1340,730 1372,760 1362,800 M1556,540 C1580,590 1544,630 1566,680" stroke="#3f8f4a" stroke-width="6" fill="none"/>
+  <g fill="#5aa860"><ellipse cx="1350" cy="620" rx="10" ry="6"/><ellipse cx="1370" cy="700" rx="10" ry="6"/><ellipse cx="1574" cy="610" rx="10" ry="6"/></g>
+ </g>
+
+ <!-- Лео -->
+ <g id="leo">
+  <ellipse cx="0" cy="0" rx="28" ry="7" fill="#000" opacity=".3"/>
+  <g id="leoBob">
+   <g id="leoAL"><path d="M-17,-104 Q-24,-84 -23,-66" fill="none" stroke="#c23f2e" stroke-width="13" stroke-linecap="round"/><circle cx="-23" cy="-61" r="7" fill="#93583d"/></g>
+   <g id="leoLL"><rect x="-13" y="-56" width="11" height="40" rx="4" fill="#3e5282"/><rect x="-16" y="-18" width="17" height="18" rx="5" fill="#f4f1ea"/><rect x="-16" y="-9" width="24" height="9" rx="4" fill="#f4f1ea"/><rect x="-16" y="-6" width="24" height="3" fill="#3a7bd5"/></g>
+   <g id="leoLR"><rect x="2" y="-56" width="11" height="40" rx="4" fill="#45598a"/><rect x="-1" y="-18" width="17" height="18" rx="5" fill="#fffdf7"/><rect x="-1" y="-9" width="24" height="9" rx="4" fill="#fffdf7"/><rect x="-1" y="-6" width="24" height="3" fill="#3a7bd5"/></g>
+   <path d="M-30,-126 Q-33,-170 0,-172 Q33,-170 30,-126 Q0,-112 -30,-126Z" fill="#cf4a36"/>
+   <g fill="#f6c23e"><polygon points="-27,-152 -22,-171 -12,-162"/><polygon points="-12,-165 -3,-184 4,-168"/><polygon points="4,-168 14,-184 19,-165"/><polygon points="17,-161 30,-171 29,-151"/></g>
+   <path d="M-19,-112 Q0,-120 19,-112 L26,-50 Q0,-43 -26,-50Z" fill="#e2553f"/>
+   <path d="M-14,-76 h28 l4,18 h-36z" fill="#c94634"/>
+   <path d="M-5,-110 v16 M5,-110 v16" stroke="#fff1e0" stroke-width="2"/>
+   <circle cx="3" cy="-138" r="25" fill="#9c6145"/>
+   <circle cx="-20" cy="-136" r="5" fill="#8d553b"/>
+   <path d="M-17,-150 Q-8,-168 10,-163 Q25,-166 27,-147 Q17,-156 8,-151 Q-2,-158 -17,-150Z" fill="#3a2418"/>
+   <g id="leoEyes"><circle cx="-4" cy="-140" r="3" fill="#1a1010"/><circle cx="16" cy="-140" r="3" fill="#1a1010"/></g>
+   <g fill="#ffffff" fill-opacity=".22" stroke="#1d1d2b" stroke-width="2.5"><circle cx="-4" cy="-140" r="8.5"/><circle cx="16" cy="-140" r="8.5"/></g><path d="M4.5,-141 h3" stroke="#1d1d2b" stroke-width="2.5"/>
+   <circle cx="-9" cy="-127" r="4.5" fill="#e8806a" opacity=".5"/><circle cx="22" cy="-127" r="4.5" fill="#e8806a" opacity=".5"/>
+   <path d="M2,-126 Q8,-119 14,-126Z" fill="#7a2a20"/>
+   <g id="leoAR"><path d="M17,-104 Q24,-84 23,-66" fill="none" stroke="#e2553f" stroke-width="13" stroke-linecap="round"/><circle cx="23" cy="-61" r="7" fill="#9c6145"/></g>
+  </g>
+ </g>
+
+ <!-- Майя -->
+ <g id="maya">
+  <ellipse cx="0" cy="0" rx="34" ry="8" fill="#000" opacity=".3"/>
+  <g id="mayaBob">
+   <g id="mayaAL"><path d="M-21,-144 Q-30,-116 -29,-90" fill="none" stroke="#dca42a" stroke-width="15" stroke-linecap="round"/><circle cx="-29" cy="-84" r="8" fill="#93583d"/></g>
+   <g id="mayaLL"><rect x="-16" y="-74" width="13" height="50" rx="5" fill="#2f4a7a"/><rect x="-19" y="-30" width="20" height="30" rx="6" fill="#2f8f4e"/><rect x="-19" y="-12" width="28" height="12" rx="6" fill="#2f8f4e"/></g>
+   <g id="mayaLR"><rect x="3" y="-74" width="13" height="50" rx="5" fill="#34528a"/><rect x="0" y="-30" width="20" height="30" rx="6" fill="#3c9e57"/><rect x="0" y="-12" width="28" height="12" rx="6" fill="#3c9e57"/></g>
+   <path d="M-24,-152 Q0,-162 24,-152 L37,-64 Q0,-55 -37,-64Z" fill="#f6c23e" stroke="#c9902a" stroke-width="3"/>
+   <path d="M2,-150 L4,-62" stroke="#d9a032" stroke-width="3"/>
+   <circle cx="10" cy="-128" r="3.5" fill="#b8792a"/><circle cx="11" cy="-108" r="3.5" fill="#b8792a"/><circle cx="12" cy="-88" r="3.5" fill="#b8792a"/>
+   <path d="M-26,-96 h16" stroke="#c9902a" stroke-width="3" stroke-linecap="round"/>
+   <rect x="-6" y="-164" width="12" height="14" fill="#93583d"/>
+   <path d="M-15,-155 L0,-140 L15,-155 Q0,-149 -15,-155Z" fill="#e3a62e"/>
+   <g fill="#2b1a14"><circle cx="0" cy="-200" r="38"/><circle cx="-28" cy="-186" r="22"/><circle cx="28" cy="-188" r="20"/><circle cx="-16" cy="-226" r="20"/><circle cx="16" cy="-228" r="21"/><circle cx="-32" cy="-206" r="16"/><circle cx="32" cy="-208" r="16"/></g>
+   <circle cx="3" cy="-182" r="28" fill="#9c6145"/>
+   <circle cx="-24" cy="-180" r="6" fill="#8d553b"/>
+   <path d="M-22,-196 Q-10,-214 6,-206 Q18,-216 30,-196 Q20,-204 8,-198 Q-6,-206 -22,-196Z" fill="#2b1a14"/>
+   <path d="M24,-216 l4,8 9,1 -7,6 2,9 -8,-5 -8,5 2,-9 -7,-6 9,-1z" fill="#ffd84d" stroke="#c99a1a" stroke-width="1.5"/>
+   <g id="mayaEyes"><ellipse cx="-6" cy="-184" rx="4" ry="5.5" fill="#1a1010"/><ellipse cx="14" cy="-184" rx="4" ry="5.5" fill="#1a1010"/><circle cx="-5" cy="-186" r="1.5" fill="#fff"/><circle cx="15" cy="-186" r="1.5" fill="#fff"/></g>
+   <circle cx="-11" cy="-172" r="5" fill="#e8806a" opacity=".55"/><circle cx="21" cy="-172" r="5" fill="#e8806a" opacity=".55"/>
+   <g fill="#6e3d28"><circle cx="-9" cy="-176" r="1.1"/><circle cx="-13" cy="-174" r="1.1"/><circle cx="18" cy="-176" r="1.1"/><circle cx="22" cy="-174" r="1.1"/></g>
+   <path d="M0,-167 Q6,-161 12,-167" fill="none" stroke="#5a2a1f" stroke-width="2.5" stroke-linecap="round"/>
+   <g id="mayaAR">
+    <g id="mayaRake" style="display:none"><path d="M29,-84 L86,-6" stroke="#a0703f" stroke-width="6" stroke-linecap="round"/><path d="M70,4 L104,-18" stroke="#7a7a80" stroke-width="6" stroke-linecap="round"/><path d="M74,2 l6,8 M82,-3 l6,8 M90,-8 l6,8 M98,-13 l6,8" stroke="#7a7a80" stroke-width="3"/></g>
+    <path d="M21,-144 Q30,-116 29,-90" fill="none" stroke="#f2b930" stroke-width="15" stroke-linecap="round"/><circle cx="29" cy="-84" r="8" fill="#9c6145"/>
+   </g>
+  </g>
+ </g>
+
+ <g id="fx"></g>
+ <g id="fg_yard">
+ <path d="M-300,960 Q-200,820 -110,860 Q-60,790 10,850 Q50,820 110,880 L120,960Z" fill="#14200f"/>
+ <path d="M1490,960 Q1540,840 1610,870 Q1680,790 1760,850 Q1820,830 1900,880 V960Z" fill="#14200f"/>
+ <g id="fall"></g>
+
+ <g id="hs">
+  <rect data-hs="window" x="35" y="415" width="150" height="130"/>
+  <rect data-hs="door" x="230" y="455" width="105" height="160"/>
+  <rect data-hs="porch" x="40" y="620" width="120" height="50"/>
+  <rect data-hs="pumpkins" x="430" y="755" width="115" height="60"/>
+  <rect data-hs="mailbox" x="535" y="545" width="130" height="250"/>
+  <rect data-hs="tree" x="770" y="150" width="250" height="645"/>
+  <rect id="hsLeaves" data-hs="leaves" x="975" y="740" width="190" height="80"/>
+  <rect id="hsCap" data-hs="cap" x="1040" y="780" width="70" height="55"/>
+  <rect id="hsRake" data-hs="rake" x="1180" y="590" width="90" height="215"/>
+  <rect data-hs="shedWin" x="1335" y="510" width="90" height="80"/>
+  <rect data-hs="shedDoor" x="1430" y="550" width="130" height="235"/>
+ </g>
+ </g>
+ <g id="fg_woods" style="display:none">
+  <path d="M-300,960 Q-220,800 -140,850 Q-90,760 -20,840 Q30,790 90,870 L110,960Z" fill="#081a14"/>
+  <path d="M1480,960 Q1530,830 1600,866 Q1660,780 1740,846 Q1820,820 1900,880 V960Z" fill="#081a14"/>
+  <g id="w_spores" fill="#aef6ff"></g>
+  <g id="hsW">
+   <rect data-hs="w_owl" x="120" y="300" width="110" height="115"/>
+   <rect data-hs="w_stump" x="255" y="640" width="170" height="178"/>
+   <rect data-hs="w_snail" x="495" y="620" width="155" height="195"/>
+   <rect id="hsStream" data-hs="w_stream" x="760" y="620" width="300" height="210"/>
+   <rect data-hs="w_mush" x="1050" y="720" width="285" height="110"/>
+   <rect data-hs="w_gate" x="1350" y="440" width="225" height="365"/>
+  </g>
+ </g>
+ <g id="bubbles"></g>
+</g>
+</svg>
+
+<div id="hud"><div id="inv"></div></div>
+<button class="btn" id="bHint" aria-label="hint">💡</button>
+<button class="btn" id="bSnd" aria-label="sound">🔊</button>
+<div id="toast"></div>
+<div id="fade"></div>
+
+<div id="cu" class="ov"><svg id="cuSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 440" preserveAspectRatio="xMidYMid meet"></svg><button class="btn" id="cuX" aria-label="close">✕</button></div>
+
+<div id="title" class="ov on">
+ <svg class="lant" viewBox="0 0 64 64"><use href="#ic-lantern"/></svg>
+ <h1>Lantern Hollow</h1><p id="tSub"></p>
+ <button class="big" id="bPlay"></button>
+ <button class="big alt" id="bNew" style="display:none"></button>
+</div>
+<div id="end" class="ov">
+ <svg class="lant" viewBox="0 0 64 64"><use href="#ic-lantern"/></svg>
+ <h1 id="eT"></h1><p id="eS"></p>
+ <button class="big" id="bAgain"></button>
+</div>
+
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+const svg=$('game');
+const W0=window.Telegram&&window.Telegram.WebApp;
+const tg=W0&&W0.platform&&W0.platform!=='unknown'?W0:null;
+if(tg){try{tg.ready();tg.expand();tg.disableVerticalSwipes&&tg.disableVerticalSwipes();tg.setHeaderColor&&tg.setHeaderColor('#0e1238');tg.setBackgroundColor&&tg.setBackgroundColor('#0e1238')}catch(e){}}
+const ru=/^(ru|uk|be|kk)/i.test(navigator.language||'ru');
+const L=ru?{sub:'Тайна старого фонаря',play:'Играть',cont:'Продолжить',neu:'Начать заново',end:n=>`Конец главы ${n}`,soon:'Что ждёт за воротами? Продолжение следует…',again:'Сыграть заново',hint:'Нажимай на всё, что видишь. Предмет снизу — выбери и нажми, где его применить. 💡 — подсказка.'}
+ :{sub:'The Secret of the Old Lantern',play:'Play',cont:'Continue',neu:'New game',end:n=>`End of Chapter ${n}`,soon:'What waits beyond the gate? To be continued…',again:'Play again',hint:'Tap anything to explore. Pick an item below, then tap where to use it. 💡 gives a hint.'};
+/* Реплики: [русский, английский] */
+const P={
+ intro1:['Майя, смотри! В сарае свет!','Maya, look! A light in the shed!'],
+ intro2:['Сарай же всегда заперт… Давай узнаем, что там!','The shed is always locked… Let\'s find out what\'s inside!'],
+ knock:['Тук-тук… Бабушка?','Knock-knock… Grandma?'],
+ sleeps:['Спит. Не будем её будить.','She\'s asleep. Let\'s not wake her.'],
+ shh:['Тс-с-с!','Shhh!'],
+ window:['Бабушка задремала с вязанием.','Grandma dozed off knitting.'],
+ spider:['ПАУК! Вот такой огромный!','A SPIDER! A huge one!'],
+ coward:['Ха-ха, храбрый исследователь!','Ha-ha, brave explorer!'],
+ noporch:['Больше туда не полезу!','I\'m not going back in there!'],
+ pumpkin:['Тыква пищит! Смешно!','The pumpkin squeaks! Funny!'],
+ crow1:['Кар! Блестяшку! Хочу блестяшку!','Caw! Shiny! I want something shiny!'],
+ crow2:['Ворона не уйдёт с ящика, пока не получит что-то блестящее.','The crow won\'t leave the mailbox without something shiny.'],
+ crowThx:['Кар-р! Красота!','Caw! Beautiful!'],
+ crowHappy:['Кар! Лучший день!','Caw! Best day ever!'],
+ mailFree:['Ящик свободен!','The mailbox is free!'],
+ cookies:['Печенье! Бабушка оставила для нас.','Cookies! Grandma left them for us.'],
+ empty:['Ящик пустой.','The mailbox is empty.'],
+ racc1:['Лестницу не отдам! Хочу вкусненького!','I won\'t lower the ladder! I want a treat!'],
+ racc2:['Енот затащил лестницу наверх…','The raccoon pulled the ladder up…'],
+ raccYum:['М-м-м, вкуснятина! Ладно, лезьте.','Mmm, yummy! Fine, climb up.'],
+ raccThx:['Спасибо за печенье!','Thanks for the cookies!'],
+ first:['Чур, я первый!','Me first!'],
+ found:['Тут старый рисунок! 1962 год!','An old drawing! From 1962!'],
+ symbols:['Символы… такие же, как на замке сарая!','Symbols… just like the shed lock!'],
+ shiny:['Под листьями что-то блестит…','Something shiny under the leaves…'],
+ raked:['Нашла! Крышечка от бутылки!','Found it! A bottle cap!'],
+ cap:['Блестящая крышечка!','A shiny bottle cap!'],
+ rake:['Грабли пригодятся.','A rake might come in handy.'],
+ shedWin:['Там фонарь… и он светится сам!','There\'s a lantern… glowing all by itself!'],
+ magic:['Это волшебство?','Is it magic?'],
+ calls:['Он нас зовёт!','It\'s calling us!'],
+ hand:['Держись за руку, Лео.','Hold my hand, Leo.'],
+ wrong:['Нет, это не сюда.','No, that doesn\'t go here.'],
+ w1:['Где мы?! Это же лес!','Where are we?! It\'s a forest!'],
+ w2:['Фонарь погас… Надо зажечь его снова.','The lantern went out… We need to light it again.'],
+ owl0:['Уху! Новые гости! Огоньки спят у грибов за рекой.','Hoo! New guests! The lights sleep by the mushrooms across the river.'],
+ owlA:['Уху! В старом пне кто-то спрятал дудочку.','Hoo! Someone hid a whistle in the old stump.'],
+ owlB:['Уху! Черепахи приплывают на звук дудочки.','Hoo! Turtles swim to the sound of a whistle.'],
+ owlC:['Уху! Огоньки проснутся, если повторить песню грибов.','Hoo! The lights wake if you repeat the mushrooms\' song.'],
+ owlD:['Уху! Руны откроют путь, когда засветятся все.','Hoo! The runes open the way when all of them glow.'],
+ owlTalks:['Сова разговаривает!','The owl can talk!'],
+ noHand:['Рука не пролезает…','My hand doesn\'t fit…'],
+ meSmall:['Дай я! Я маленький.','Let me! I\'m small.'],
+ whistle:['Дудочка!','A whistle!'],
+ nothing:['Там больше ничего нет.','There\'s nothing else in there.'],
+ snail:['Улитка-домоседка!','A stay-at-home snail!'],
+ deep:['Слишком глубоко. Нам не перейти.','Too deep. We can\'t cross.'],
+ help:['Может, кто-нибудь поможет?','Maybe someone can help?'],
+ turtle:['Прыгайте на спины, дети!','Hop on our backs, kids!'],
+ bridge:['Черепаший мост!','A turtle bridge!'],
+ river:['Через реку не перейти.','We can\'t cross the river.'],
+ lit:['Огоньки проснулись! Фонарь горит!','The lights woke up! The lantern is glowing!'],
+ ffThx:['Огоньки танцуют.','The lights are dancing.'],
+ dark:['Темно. Ничего не видно…','Too dark. I can\'t see anything…'],
+ runes:['На воротах руны! Надо, чтобы светились все.','Runes on the gate! They all need to glow.'],
+ opens:['Ворота открываются!','The gate is opening!'],
+ h_rake:['Может, грабли пригодятся?','Maybe the rake will help?'],
+ h_leaves:['Разгребу-ка листья граблями.','I\'ll rake those leaves.'],
+ h_cap:['Крышечку можно подобрать.','I can pick up the cap.'],
+ h_crow:['Вороне понравится крышечка!','The crow will love the cap!'],
+ h_mail:['Заглянем в почтовый ящик.','Let\'s check the mailbox.'],
+ h_racc:['Еноту — печенье!','Cookies for the raccoon!'],
+ h_climb:['Лео, лезь в домик на дереве!','Leo, climb into the treehouse!'],
+ h_lock:['Символы с рисунка — для замка.','The drawing\'s symbols open the lock.'],
+ h_go:['Скорее к фонарю!','To the lantern!'],
+ h_stump:['Загляну в старый пень.','Let\'s look in the old stump.'],
+ h_stream:['Сыграть на дудочке у реки?','Play the whistle by the river?'],
+ h_mush:['Грибы за рекой. Повторю их песню.','Mushrooms across the river. I\'ll repeat their song.'],
+ h_gate:['С фонарём руны будет видно.','With the lantern I can see the runes.']
+};
+const haptic=t=>{try{tg&&tg.HapticFeedback.impactOccurred(t||'light')}catch(e){}};
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const ease=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+function tween(ms,f){return new Promise(r=>{const t0=performance.now();const st=n=>{const k=Math.min(1,Math.max(0,(n-t0)/ms));f(k);if(k<1)requestAnimationFrame(st);else r()};requestAnimationFrame(st)})}
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+const tr=(e,s)=>e.setAttribute('transform',s);
+const show=(id,v)=>{const e=$(id);if(e)e.style.display=v?'':'none'};
+
+/* ---------- звук ---------- */
+let AC=null,M=null,NB=null,muted=false,mOn=false;
+try{muted=localStorage.getItem('lh_mute')==='1'}catch(e){}
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();M=AC.createGain();M.gain.value=muted?0:1;M.connect(AC.destination)}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f,d,type,v,when,slide){const a=AC;if(!a)return;const t=a.currentTime+(when||0);const o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v||.15,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(M);o.start(t);o.stop(t+d+.05)}
+function nbuf(){if(!NB){NB=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const c=NB.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1}return NB}
+function noise(d,v,f,when,q){const a=AC;if(!a)return;const t=a.currentTime+(when||0);const s=a.createBufferSource();s.buffer=nbuf();const fl=a.createBiquadFilter();fl.type='bandpass';fl.frequency.value=f||1500;fl.Q.value=q||.8;const g=a.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v||.2,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl);fl.connect(g);g.connect(M);s.start(t,Math.random());s.stop(t+d+.05)}
+const MF=[392,494,587,698];
+const SND={
+ voice(w,len){const b={maya:390,leo:540,crow:240,raccoon:820,owl:200,turtle:170}[w]||400,ty=(w==='crow')?'sawtooth':w==='raccoon'?'square':'triangle',n=clamp(Math.ceil((len||12)/7),2,7);for(let i=0;i<n;i++)tone(b*rnd(.85,1.25),.1,ty,w==='raccoon'?.05:.1,i*.12,rnd(.8,1.3))},
+ pick(){[523,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',.12,i*.07))},
+ ok(){[392,523,659,784,1047].forEach((f,i)=>tone(f,.45,'triangle',.12,i*.09))},
+ fail(){tone(260,.18,'triangle',.12,0,.7)},
+ click(){tone(1200,.04,'square',.05)},
+ knock(){tone(120,.12,'sine',.5,0,.6);tone(110,.12,'sine',.5,.22,.6)},
+ rustle(){noise(.35,.25,2600,0,.6)},
+ whoosh(){noise(.5,.18,700,0,.5)},
+ caw(){tone(320,.22,'sawtooth',.1,0,.65);tone(300,.25,'sawtooth',.1,.28,.6)},
+ chit(){for(let i=0;i<5;i++)tone(rnd(900,1300),.05,'square',.05,i*.06)},
+ munch(){for(let i=0;i<4;i++)noise(.08,.3,900,i*.15,2)},
+ squeak(){tone(700,.18,'sine',.12,0,1.8)},
+ sparkle(){[1568,2093,2637].forEach((f,i)=>tone(f,.3,'sine',.07,i*.08))},
+ unlock(){tone(1500,.05,'square',.08);tone(900,.08,'square',.08,.08);noise(.15,.2,3000,.05,3)},
+ hoot(){tone(330,.35,'sine',.2,0,.85);tone(300,.5,'sine',.2,.45,.85)},
+ flute(){[784,880,988,1175,988,1319].forEach((f,i)=>tone(f,.28,'sine',.13,i*.2))},
+ splash(){noise(.6,.3,500,0,.6)},
+ boing(){tone(220,.3,'sine',.18,0,2.2)},
+ end(){[523,659,784,988,1047,1319].forEach((f,i)=>tone(f,.9,'sine',.1,i*.15))}
+};
+const MEL=[12,9,7,4,7,9,7,4,2,4,7,4,2,0,2,4],BASS=[0,-3,-5,-1];
+function startMusic(){if(mOn||!ac())return;mOn=true;let step=0,nT=AC.currentTime+.1;
+ setInterval(()=>{if(nT<AC.currentTime)nT=AC.currentTime+.05;while(nT<AC.currentTime+.4){const w=nT-AC.currentTime,m=MEL[step%16];
+  if(step%8!==7){const f=523.25*Math.pow(2,(m-12)/12);tone(f,.6,'sine',.035,w);tone(f*2,.3,'sine',.01,w)}
+  if(step%4===0)tone(130.81*Math.pow(2,BASS[(step>>2)%4]/12),1.3,'triangle',.045,w);nT+=.34;step++}},120);
+ const s=AC.createBufferSource();s.buffer=nbuf();s.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=420;const g=AC.createGain();g.gain.value=.035;s.connect(f);f.connect(g);g.connect(M);s.start()}
+
+/* ---------- сохранение ---------- */
+const KEY='lh_save1',SYMS=['moon','acorn','leaf','star','pumpkin'];
+function fresh(){const p=SYMS.slice().sort(()=>Math.random()-.5);return{inv:[],code:p.slice(0,3),scene:'yard'}}
+let S=fresh();
+try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.code&&j.inv&&!j.done)S=j}catch(e){}
+if(!S.scene)S.scene='yard';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const inWoods=()=>S.scene==='woods';
+const bounds=()=>inWoods()&&!S.bridge?[50,730]:[50,1570];
+
+/* ---------- построение сцен ---------- */
+const LEAF='M0,-9 C6,-6 7,4 0,9 C-7,4 -6,-6 0,-9Z',LCOL=['#e0622a','#f0a040','#c8402a','#e8b43a','#b8452a'];
+const falls=[],flies=[],spores=[],wcaps=[],wffs=[];let zBoost=1;
+function build(){
+ for(let i=0;i<70;i++)el('circle',{cx:rnd(-300,1900).toFixed(0),cy:rnd(-1200,430).toFixed(0),r:rnd(.8,2.6).toFixed(1),fill:'#fff',class:'tw',style:`animation-delay:${rnd(0,3).toFixed(2)}s`},$('stars'));
+ for(let x=-300;x<1900;x+=rnd(28,60)){const h=rnd(45,110),y=612+rnd(0,22);el('polygon',{points:`${(x-h*.28).toFixed(0)},${y.toFixed(0)} ${x.toFixed(0)},${(y-h).toFixed(0)} ${(x+h*.28).toFixed(0)},${y.toFixed(0)}`},$('pines'))}
+ for(let y=356;y<630;y+=26)el('path',{d:`M-90,${y} H420`},$('siding'));
+ for(let x=1350;x<1590;x+=30)el('path',{d:`M${x},470 V782`},$('planks'));
+ for(let y=384;y<790;y+=38)el('path',{d:`M887,${y} H913`},$('rungs'));
+ const pile=$('pileIn');
+ for(let i=0;i<80;i++){const u=rnd(-1,1),x=1070+u*86,y=800-rnd(0,52*(1-u*u));el('path',{d:LEAF,fill:LCOL[i%5],transform:`translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${rnd(0,360).toFixed(0)}) scale(1.5)`},pile)}
+ for(let i=0;i<14;i++){const l={e:el('path',{d:LEAF,fill:LCOL[i%5]},$('fall'))};resetLeaf(l,true);falls.push(l)}
+ for(let i=0;i<10;i++){const g=el('g',{},$('flies'));el('circle',{r:14,fill:'url(#gFly)'},g);el('circle',{r:2.5,fill:'#fffbd0'},g);flies.push({e:g,bx:rnd(-100,1700),by:rnd(650,790),ph:rnd(0,6)})}
+ /* лес */
+ for(let i=0;i<60;i++)el('circle',{cx:rnd(-300,1900).toFixed(0),cy:rnd(-1200,420).toFixed(0),r:rnd(.8,2.4).toFixed(1),fill:'#dff',class:'tw',style:`animation-delay:${rnd(0,3).toFixed(2)}s`},$('w_stars'));
+ for(let x=-280;x<1900;x+=rnd(70,110)){const top=rnd(170,320);el('rect',{x:(x-12).toFixed(0),y:top.toFixed(0),width:24,height:(640-top).toFixed(0)},$('w_far'));el('circle',{cx:x.toFixed(0),cy:(top-20).toFixed(0),r:rnd(55,85).toFixed(0)},$('w_far'))}
+ for(let x=-240;x<1900;x+=rnd(150,220)){if(x>1030&&x<1270)continue;const top=rnd(60,200);el('rect',{x:(x-20).toFixed(0),y:top.toFixed(0),width:40,height:(660-top).toFixed(0)},$('w_mid'));el('ellipse',{cx:x.toFixed(0),cy:(top-10).toFixed(0),rx:rnd(80,120).toFixed(0),ry:rnd(60,90).toFixed(0)},$('w_mid'))}
+ const MC=['#ff5a7a','#5ab8ff','#6be08a','#ffd84d','#c08aff','#ff9a4a'];
+ const ms=[0,1,2,3,4,5].map(i=>{const a=i/6*Math.PI*2+.3;return{i,x:1190+Math.cos(a)*118,y:792+Math.sin(a)*30}}).sort((a,b)=>a.y-b.y);
+ ms.forEach(m=>{const g=el('g',{},$('w_mushes'));const h=rnd(38,58);el('rect',{x:(m.x-7).toFixed(1),y:(m.y-h).toFixed(1),width:14,height:h.toFixed(1),rx:5,fill:'#efe6d8'},g);
+  el('circle',{cx:m.x.toFixed(1),cy:(m.y-h).toFixed(1),r:34,fill:MC[m.i],opacity:.18},g);
+  const c=el('path',{d:`M${(m.x-28).toFixed(1)},${(m.y-h+4).toFixed(1)} Q${m.x.toFixed(1)},${(m.y-h-40).toFixed(1)} ${(m.x+28).toFixed(1)},${(m.y-h+4).toFixed(1)}Z`,fill:MC[m.i]},g);wcaps.push({e:c,ph:m.i})});
+ for(let i=0;i<8;i++){const c=el('circle',{cx:(1190+rnd(-80,80)).toFixed(0),cy:(786+rnd(-14,14)).toFixed(0),r:4},$('w_ffs'));wffs.push({e:c,ph:rnd(0,6)})}
+ for(let i=0;i<14;i++)spores.push({e:el('circle',{r:rnd(1.5,3.5).toFixed(1)},$('w_spores')),x:rnd(-200,1800),y:rnd(300,900),v:rnd(10,25),ph:rnd(0,6)});
+ for(let i=0;i<9;i++)el('circle',{cx:1430+(i%3)*30,cy:600+(i/3|0)*40,r:10},$('w_runes'));
+ buildArt();
+}
+function buildArt(){const c=S.code;let h='<rect width="400" height="400" fill="#f6efdc"/>';
+ for(let y=40;y<400;y+=32)h+=`<path d="M0,${y} H400" stroke="#cfd8ea" stroke-width="1.5"/>`;
+ h+='<path d="M34,0 V400" stroke="#f0b5b5" stroke-width="2"/>';
+ h+='<text x="292" y="48" font-size="28" fill="#6a5acd" font-family="Comic Sans MS,Chalkboard SE,cursive" transform="rotate(-7 330 40)">1962</text>';
+ h+='<path d="M86,30 a24,24 0 1 0 24,34 a18,18 0 1 1 -24,-34z" fill="#ffe27a" stroke="#d9b13a" stroke-width="3"/>';
+ h+='<path d="M150,50 l3,8 8,1 -6,5 2,8 -7,-4 -7,4 2,-8 -6,-5 8,-1z M232,40 l2,6 6,1 -5,4 2,6 -5,-3 -5,3 2,-6 -5,-4 6,-1z" fill="#8ad0ff" stroke="#3a8ac0" stroke-width="1.5"/>';
+ h+='<path d="M118,262 V160 L195,106 L272,160 V262Z" fill="#d6ead0" stroke="#3f8f4a" stroke-width="6" stroke-linejoin="round"/>';
+ h+='<circle cx="155" cy="198" r="32" fill="#ffd24a" opacity=".55"/><path d="M135,176 l-10,-10 M175,176 l10,-10 M155,166 v-14 M130,198 h-14" stroke="#f0b020" stroke-width="3" stroke-linecap="round"/><path d="M151,186 h8 v4 h-8z M149,190 h12 l-2,20 h-8z" fill="#ff9a2a" stroke="#6a4a2a" stroke-width="2"/>';
+ h+='<rect x="200" y="182" width="50" height="80" fill="#e6c79a" stroke="#8a5a2a" stroke-width="5"/><rect x="203" y="214" width="14" height="13" rx="2" fill="#d7a842" stroke="#93701f" stroke-width="2"/>';
+ h+='<circle cx="306" cy="198" r="17" fill="#2b1a14"/><circle cx="306" cy="206" r="10" fill="#c48a66"/><path d="M306,216 L291,252 H321Z" fill="#f6c23e"/><path d="M299,252 v18 M313,252 v18" stroke="#2f4a7a" stroke-width="4"/>';
+ h+='<circle cx="348" cy="214" r="10" fill="#c48a66"/><path d="M340,210 q8,-14 17,0" fill="#e2553f"/><path d="M348,224 L337,252 H359Z" fill="#e2553f"/><path d="M343,252 v14 M353,252 v14" stroke="#45598a" stroke-width="4"/><path d="M318,232 Q328,240 338,234" stroke="#c48a66" stroke-width="4" fill="none"/>';
+ h+='<path d="M212,232 C222,262 208,282 200,298" stroke="#d04a3a" stroke-width="4" fill="none" stroke-dasharray="8 6"/><path d="M189,288 L199,302 L211,290" stroke="#d04a3a" stroke-width="4" fill="none" stroke-linecap="round"/>';
+ [80,200,320].forEach((x,i)=>{h+=`<rect x="${x-36}" y="310" width="72" height="72" rx="8" fill="#fff" stroke="#333" stroke-width="4"/><use href="#ic-${c[i]}" x="${x-30}" y="316" width="60" height="60"/>`});
+ $('drawArt').innerHTML=h}
+
+/* ---------- персонажи ---------- */
+function mkChar(id,x,y,s,hip,sh,shx,eyeY,speed){return{id,x,y,s,hip,sh,shx,eyeY,speed,dir:1,tx:x,t:0,walk:false,anim:false,res:null,free:true,blink:rnd(1,4),op:1,armUp:0,
+ g:$(id),bob:$(id+'Bob'),ll:$(id+'LL'),lr:$(id+'LR'),al:$(id+'AL'),ar:$(id+'AR'),eyes:$(id+'Eyes')}}
+const maya=mkChar('maya',330,812,1.05,-72,-144,21,-184,250),leo=mkChar('leo',240,798,1,-54,-104,17,-140,280);
+function walkC(c,x){const b=bounds();c.tx=clamp(x,b[0],b[1]);return new Promise(r=>{if(Math.abs(c.tx-c.x)<=2){c.res=null;r()}else c.res=r})}
+function upC(c,dt,now){
+ const d=c.tx-c.x;
+ if(Math.abs(d)>2){c.walk=true;c.dir=d>0?1:-1;c.x+=c.dir*Math.min(Math.abs(d),c.speed*dt);c.t+=dt*11}
+ else if(c.walk){c.walk=false;c.x=c.tx;c.t=0;const r=c.res;c.res=null;if(r)r()}
+ if(c.anim)c.t+=dt*9;
+ const sw=(c.walk||c.anim)?Math.sin(c.t)*26:0;
+ tr(c.ll,`rotate(${sw.toFixed(1)} 0 ${c.hip})`);tr(c.lr,`rotate(${(-sw).toFixed(1)} 0 ${c.hip})`);
+ tr(c.al,`rotate(${(-sw*.8).toFixed(1)} ${-c.shx} ${c.sh})`);tr(c.ar,`rotate(${(sw*.8+c.armUp).toFixed(1)} ${c.shx} ${c.sh})`);
+ const bob=c.walk?-Math.abs(Math.sin(c.t))*5:Math.sin(now/650+c.hip)*1.3;
+ tr(c.bob,`translate(0,${bob.toFixed(1)})`);
+ c.blink-=dt;let ey=1;if(c.blink<0){ey=.1;if(c.blink<-.13)c.blink=rnd(2,5)}
+ tr(c.eyes,`translate(0,${c.eyeY}) scale(1,${ey}) translate(0,${-c.eyeY})`);
+ tr(c.g,`translate(${c.x.toFixed(1)},${c.y.toFixed(1)}) scale(${c.dir*c.s},${c.s})`);
+ c.g.style.opacity=c.op}
+function followLeo(){if(!leo.free)return;const b=bounds(),want=clamp(maya.x-maya.dir*85,b[0],b[1]);
+ if(leo.walk)leo.tx=want;else if(Math.abs(leo.x-want)>70)walkC(leo,want);
+ if(!leo.walk&&!maya.walk)leo.dir=maya.dir}
+function place(mx,lx){maya.x=maya.tx=mx;leo.x=leo.tx=lx;maya.y=812;leo.y=798;maya.op=leo.op=1;leo.s=1;maya.dir=leo.dir=1;leo.free=true;cam=mx}
+
+/* ---------- объекты двора ---------- */
+const MAILTOP={x:600,y:577},ROOF={x:895,y:166};
+const crow={x:600,y:577,dir:1};
+function crowAt(p){crow.x=p.x;crow.y=p.y;tr($('crow'),`translate(${p.x.toFixed(1)},${p.y.toFixed(1)}) scale(${crow.dir},1)`)}
+async function flyCrow(a,b,ms){crow.dir=b.x>a.x?-1:1;const w=$('crowWing');
+ await tween(ms,k=>{const e=ease(k);crowAt({x:a.x+(b.x-a.x)*e,y:a.y+(b.y-a.y)*e-Math.sin(Math.PI*k)*90});tr(w,`translate(2,-22) scale(1,${Math.sin(k*45)>0?-1.2:1}) translate(-2,22)`)});
+ tr(w,'');crow.dir=1;crowAt(b)}
+function crowHop(){const b={x:crow.x,y:crow.y};tween(320,k=>crowAt({x:b.x,y:b.y-Math.sin(Math.PI*k)*16})).then(()=>crowAt(b))}
+function raccPeek(){tween(700,k=>tr($('raccIn'),`translate(895,${(304-16*Math.sin(Math.PI*k)).toFixed(1)})`))}
+function doorOpen(k){tr($('shedDoor'),`translate(1550,0) scale(${(1-1.2*k).toFixed(3)},1) translate(-1550,0)`);show('padlock',k===0);$('shedLight').setAttribute('opacity',k);$('beam').setAttribute('opacity',(k*.35).toFixed(2))}
+/* ---------- объекты леса ---------- */
+const TT=[{x:830,y:818},{x:905,y:818},{x:980,y:818}];
+function turtleAt(i,k){const t=TT[i],x=900+(t.x-900)*k,y=640+(t.y-640)*k,s=.3+.7*k;const e=$('tt'+i);tr(e,`translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${s.toFixed(3)})`);e.setAttribute('opacity',Math.min(1,k*1.5).toFixed(2))}
+function gateOpen(k){$('w_door').setAttribute('opacity',(1-k).toFixed(2));$('w_portal').setAttribute('opacity',k.toFixed(2))}
+
+function applyScene(){const w=inWoods();show('sc_yard',!w);show('fg_yard',!w);show('sc_woods',w);show('fg_woods',w)}
+function sync(){
+ show('rakeW',!S.rakeTaken);show('hsRake',!S.rakeTaken);
+ tr($('pileIn'),S.raked?'translate(1070,800) scale(1.25,.35) translate(-1070,-800)':'');show('hsLeaves',!S.raked);
+ show('capW',S.raked&&!S.capTaken);show('hsCap',S.raked&&!S.capTaken);
+ crow.dir=1;crowAt(S.crowGone?ROOF:MAILTOP);show('crowCap',!!S.crowGone);
+ tr($('mbLid'),S.mailOpen?'rotate(-100 550 645)':'');
+ show('ladderRoll',!S.fed);tr($('ladder'),S.fed?'':'translate(0,350) scale(1,0) translate(0,-350)');
+ doorOpen(S.open?1:0);
+ show('w_glint',!S.whistle);[0,1,2].forEach(i=>turtleAt(i,S.bridge?1:0));show('hsStream',!S.bridge);
+ gateOpen(S.gate?1:0);
+ applyScene();renderInv()}
+
+/* ---------- облачка с репликами ---------- */
+const bubs=[];let VB={x:0,y:0,w:1600,h:900};
+function headOf(w){if(w==='maya')return{x:maya.x,y:maya.y-maya.s*258};if(w==='leo')return{x:leo.x,y:leo.y-leo.s*190};
+ if(w==='crow')return{x:crow.x,y:crow.y-58};if(w==='owl')return{x:170,y:318};if(w==='turtle')return{x:905,y:770};return{x:895,y:262}}
+function posB(b){const h=headOf(b.w),bw=b.bw/2+12;tr(b.o,`translate(${clamp(h.x,VB.x+bw,VB.x+VB.w-bw).toFixed(1)},${Math.max(h.y,VB.y+b.bh+40).toFixed(1)})`)}
+function wrap(t,n){const out=[];let cur='';t.split(' ').forEach(w=>{if(cur&&(cur+' '+w).length>n){out.push(cur);cur=w}else cur=cur?cur+' '+w:w});if(cur)out.push(cur);return out}
+function say(w,k,ms,icons){const txt=k?(P[k]?P[k][ru?0:1]:k):'';SND.voice(w,txt.length);
+ const ic=icons||[],lines=txt?wrap(txt,22):[],fs=25,lh=30,pad=18;
+ const o=el('g',{},$('bubbles')),i=el('g',{class:'pop'},o);
+ const rect=el('rect',{rx:22,fill:'#fffdf4',stroke:'#2a2140','stroke-width':4},i);
+ const tail=el('path',{d:'M-12,-19 L12,-19 L0,0Z',fill:'#fffdf4',stroke:'#2a2140','stroke-width':4,'stroke-linejoin':'round'},i);
+ const cover=el('rect',{x:-13,y:-24,width:26,height:8,fill:'#fffdf4'},i);
+ const t=el('text',{'font-size':fs,'font-weight':'bold','font-family':'Trebuchet MS,Arial,sans-serif',fill:'#2a2140'},i);
+ lines.forEach((ln,j)=>{const s=el('tspan',{x:0,dy:j?lh:0},t);s.textContent=ln});
+ let tw=0;try{tw=lines.length?t.getBBox().width:0}catch(e){tw=txt.length*12}
+ const icw=ic.length*46,gap=tw&&icw?10:0,bw=Math.max(80,tw+icw+gap+pad*2),th=Math.max(lines.length*lh,icw?44:0),bh=th+pad*1.5,top=-16-bh;
+ rect.setAttribute('x',-bw/2);rect.setAttribute('y',top);rect.setAttribute('width',bw);rect.setAttribute('height',bh);
+ const tx=-bw/2+pad+icw+gap,ty=top+(bh-lines.length*lh)/2+fs*.85;
+ t.setAttribute('y',ty.toFixed(1));[...t.childNodes].forEach(s=>s.setAttribute('x',tx.toFixed(1)));
+ ic.forEach((c,j)=>el('use',{href:'#ic-'+c,x:-bw/2+pad+j*46,y:top+bh/2-22,width:44,height:44},i));
+ void tail;void cover;
+ const b={o,w,bw,bh};bubs.push(b);posB(b);
+ ms=ms||Math.max(1500,900+txt.length*60);
+ return wait(ms).then(()=>{o.remove();bubs.splice(bubs.indexOf(b),1)})}
+
+/* ---------- инвентарь ---------- */
+const inv=$('inv');let sel=null;
+function renderInv(newIt){inv.innerHTML='';(S.inv||[]).forEach(it=>{const d=document.createElement('div');d.className='slot'+(sel===it?' sel':'')+(newIt===it?' new':'');
+ d.innerHTML=`<svg viewBox="0 0 64 64"><use href="#ic-${it}"/></svg>`;
+ d.addEventListener('pointerdown',e=>{e.stopPropagation();ac();if(busy||!playing)return;
+  if(sel===it){sel=null;if(it==='drawing'){busy=true;openDrawing(true).then(()=>{busy=false})}}else{sel=it;SND.click();haptic()}renderInv()});
+ inv.appendChild(d)});inv.style.visibility=S.inv.length?'visible':'hidden'}
+function addItem(it){S.inv.push(it);SND.pick();haptic('medium');renderInv(it)}
+function delItem(it){S.inv=S.inv.filter(x=>x!==it);if(sel===it)sel=null;renderInv()}
+
+/* ---------- частицы ---------- */
+function resetLeaf(l,first){l.x=rnd(620,1200);l.y=first?rnd(-60,860):rnd(60,300);l.vy=rnd(35,75);l.sp=rnd(-90,90);l.ph=rnd(0,6);l.r=rnd(0,360)}
+function burst(x,y,n){const ps=[];for(let i=0;i<n;i++)ps.push({e:el('path',{d:LEAF,fill:LCOL[i%5]},$('fx')),x:x+rnd(-45,45),y:y-rnd(0,30),vx:rnd(-280,280),vy:rnd(-560,-220),r:rnd(0,360),vr:rnd(-500,500)});
+ let pk=0;return tween(1700,k=>{const dt=(k-pk)*1.7;pk=k;ps.forEach(p=>{p.vy+=700*dt;p.vx*=1-dt*1.5;p.x+=p.vx*dt;p.y=Math.min(p.y+p.vy*dt,822);p.r+=p.vr*dt;
+  tr(p.e,`translate(${p.x.toFixed(1)},${p.y.toFixed(1)}) rotate(${p.r.toFixed(0)}) scale(1.6)`);p.e.setAttribute('opacity',(1-Math.max(0,k-.7)/.3).toFixed(2))})}).then(()=>ps.forEach(p=>p.e.remove()))}
+function ambient(dt,now){
+ if(!inWoods()){
+  falls.forEach(l=>{l.y+=l.vy*dt;l.x+=(Math.sin(now/800+l.ph)*40-12)*dt;l.r+=l.sp*dt;if(l.y>880)resetLeaf(l,false);tr(l.e,`translate(${l.x.toFixed(1)},${l.y.toFixed(1)}) rotate(${l.r.toFixed(0)}) scale(1.5)`)});
+  flies.forEach(f=>{tr(f.e,`translate(${(f.bx+Math.sin(now/1900+f.ph)*45).toFixed(1)},${(f.by+Math.cos(now/1400+f.ph*1.7)*28).toFixed(1)})`);f.e.setAttribute('opacity',(.55+.45*Math.sin(now/500+f.ph)).toFixed(2))});
+  const z=$('zzz').children;for(let i=0;i<3;i++){const p=(now/2200+i/3)%1,t=z[i];t.setAttribute('x',(150+p*45).toFixed(1));t.setAttribute('y',(440-p*70).toFixed(1));t.setAttribute('font-size',((14+p*14)*zBoost).toFixed(1));t.setAttribute('opacity',Math.sin(Math.PI*p).toFixed(2))}
+  zBoost+=(1-zBoost)*Math.min(1,dt*.6);
+  const g=.6+.22*Math.sin(now/420)+.1*Math.sin(now/137);$('shedGlow').setAttribute('opacity',g.toFixed(2));$('cracks').setAttribute('opacity',S.open?0:g.toFixed(2));
+  $('jackFace').setAttribute('opacity',(.75+.25*Math.sin(now/90)*Math.sin(now/230)).toFixed(2));
+  tr($('capGlint'),`rotate(${(now/8%360).toFixed(0)}) scale(${(.6+.4*Math.abs(Math.sin(now/300))).toFixed(2)})`);
+  tr($('raccEyes'),(now%4200)<130?'translate(0,-3) scale(1,.15) translate(0,3)':'');
+  return}
+ $('w_shim').setAttribute('stroke-dashoffset',(-(now/25)%52).toFixed(1));
+ wcaps.forEach(c=>c.e.setAttribute('opacity',(S.lit?.95:.55+.3*Math.sin(now/700+c.ph)).toFixed(2)));
+ wffs.forEach(f=>f.e.setAttribute('opacity',S.lit?0:(.15+.2*Math.sin(now/900+f.ph)).toFixed(2)));
+ spores.forEach(s=>{s.y-=s.v*dt;if(s.y<250){s.y=900;s.x=rnd(-200,1800)}tr(s.e,`translate(${(s.x+Math.sin(now/1500+s.ph)*20).toFixed(1)},${s.y.toFixed(1)})`);s.e.setAttribute('opacity',(.3+.3*Math.sin(now/600+s.ph)).toFixed(2))});
+ tr($('w_owlEyes'),(now%3600)<140?'translate(0,-50) scale(1,.1) translate(0,50)':'');
+ tr($('w_glint'),`translate(345,748) scale(${(.5+.5*Math.abs(Math.sin(now/350))).toFixed(2)})`);
+ $('w_runes').setAttribute('opacity',S.gate?0:S.lit?(.75+.2*Math.sin(now/300)).toFixed(2):.08);
+ tr($('w_swirl'),`rotate(${(now/6%360).toFixed(0)} 1460 660)`);
+ if(S.bridge)TT.forEach((t,i)=>tr($('tt'+i),`translate(${t.x},${(t.y+Math.sin(now/600+i*2)*2).toFixed(1)})`))}
+
+/* ---------- камера ---------- */
+let cam=330,camOv=null;
+function view(dt){const W=innerWidth||1,H=innerHeight||1,a=W/H;let vh=900,vw=vh*a;if(vw>2000){vw=2000;vh=vw/a}if(vw<760){vw=760;vh=vw/a}
+ const vy=990-vh+(vh>900?Math.min((vh-900)*.3,120):0);
+ const t=camOv!=null?camOv:maya.x;cam+=(t-cam)*Math.min(1,dt*3);
+ const vx=vw>=1600?(1600-vw)/2:clamp(cam-vw/2,0,1600-vw);
+ VB={x:vx,y:vy,w:vw,h:vh};svg.setAttribute('viewBox',`${vx.toFixed(1)} ${vy.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`)}
+
+/* ---------- взаимодействия ---------- */
+let busy=false,playing=false;
+const FX={door:282,window:110,porch:95,mailbox:600,tree:900,leaves:1070,cap:1075,rake:1215,pumpkins:490,shedWin:1380,shedDoor:1495,
+ w_owl:170,w_stump:345,w_snail:575,w_stream:830,w_mush:1190,w_gate:1460};
+const H={
+ door:{x:290,f:async()=>{SND.knock();await wait(600);zBoost=1.8;await say('maya','knock');await say('maya','sleeps');await say('leo','shh',1000)}},
+ window:{x:150,f:async()=>{zBoost=1.8;await say('maya','window')}},
+ porch:{x:210,f:porch},
+ pumpkins:{x:560,f:pumpF},
+ mailbox:{x:665,f:mailF,use:mailUse},
+ tree:{x:985,f:treeF,use:treeUse},
+ leaves:{x:990,f:async()=>{SND.rustle();burst(1070,792,8);await say('maya','shiny')},use:leavesUse},
+ cap:{x:1005,f:async()=>{S.capTaken=1;sync();addItem('cap');await say('maya','cap')}},
+ rake:{x:1175,f:async()=>{S.rakeTaken=1;sync();addItem('rake');await say('maya','rake')}},
+ shedWin:{x:1375,f:async()=>{await say('maya','shedWin');await say('leo','magic')}},
+ shedDoor:{x:1405,f:shedF,use:shedUse},
+ w_owl:{x:270,f:owlF},
+ w_stump:{x:425,f:stumpF},
+ w_snail:{x:650,f:snailF},
+ w_stream:{x:700,f:async()=>{await say('maya','deep');await say('leo','help')},use:streamUse},
+ w_mush:{x:1075,f:mushF},
+ w_gate:{x:1345,f:gateF,use:async it=>{if(it==='lantern'){await gateF();return true}return false}}
+};
+async function act(id){const h=H[id];if(!h)return;busy=true;
+ try{const lim=bounds()[1];
+  if(h.x>lim){await walkC(maya,h.x);maya.dir=1;sel=null;renderInv();await say('maya','river');return}
+  await walkC(maya,h.x);const fx=FX[id];if(Math.abs(fx-maya.x)>8)maya.dir=fx>maya.x?1:-1;
+  if(sel){const it=sel;sel=null;renderInv();const ok=h.use?await h.use(it):false;if(!ok){SND.fail();await say('maya','wrong',1500,[it])}}
+  else await h.f()}
+ catch(e){console.error(e)}
+ finally{busy=false;save()}}
+
+/* --- двор --- */
+async function porch(){if(S.spider){await say('leo','noporch');return}
+ leo.free=false;await walkC(leo,100);leo.dir=-1;leo.anim=true;await tween(450,k=>{leo.op=1-k;leo.y=798-k*90;leo.s=1-k*.3});
+ SND.rustle();await wait(900);SND.rustle();await wait(500);
+ await tween(350,k=>{leo.op=k;leo.y=708+k*90;leo.s=.7+k*.3});leo.anim=false;
+ await say('leo','spider');leo.speed=430;leo.dir=1;await walkC(leo,maya.x+80);leo.speed=280;leo.dir=-1;
+ S.spider=1;await say('maya','coward');leo.free=true}
+async function pumpF(){SND.squeak();await tween(500,k=>tr($('pumpkins'),`translate(0,808) scale(1,${(1-.16*Math.sin(Math.PI*k*3)*(1-k)).toFixed(3)}) translate(0,-808)`));tr($('pumpkins'),'');
+ if(Math.random()<.6)await say('leo','pumpkin')}
+async function crowTalk(){SND.caw();crowHop();await say('crow','crow1');await say('maya','crow2')}
+async function mailF(){if(!S.crowGone)return crowTalk();
+ if(!S.mailOpen){SND.click();await tween(450,k=>tr($('mbLid'),`rotate(${(-100*ease(k)).toFixed(1)} 550 645)`));S.mailOpen=1;addItem('cookie');await say('maya','cookies');return}
+ await say('maya','empty')}
+async function mailUse(it){if(it!=='cap'||S.crowGone)return false;delItem('cap');maya.armUp=-100;await wait(250);
+ const hand={x:maya.x+maya.dir*45,y:maya.y-150};SND.caw();await flyCrow({x:crow.x,y:crow.y},hand,550);show('crowCap',1);maya.armUp=0;await wait(150);
+ await flyCrow(hand,ROOF,1200);S.crowGone=1;SND.caw();await say('crow','crowThx');await say('maya','mailFree');return true}
+async function treeF(){
+ if(!S.fed){raccPeek();SND.chit();await say('raccoon','racc1');await say('maya','racc2');return}
+ if(!S.drawing){await climbUp();const ok=await openDrawing(false);if(ok){S.drawing=1;addItem('drawing');save()}await climbDown();
+  if(ok){await say('leo','found');await say('maya','symbols')}return}
+ raccPeek();SND.chit();await say('raccoon','raccThx')}
+async function treeUse(it){if(it!=='cookie'||S.fed)return false;delItem('cookie');maya.armUp=-120;SND.whoosh();
+ const c=el('use',{href:'#ic-cookie',width:40,height:40},$('fx')),a={x:maya.x+maya.dir*30-20,y:maya.y-230},b={x:875,y:262};
+ await tween(700,k=>{c.setAttribute('x',(a.x+(b.x-a.x)*k).toFixed(1));c.setAttribute('y',(a.y+(b.y-a.y)*k-Math.sin(Math.PI*k)*170).toFixed(1))});
+ c.remove();maya.armUp=0;SND.munch();raccPeek();await say('raccoon','raccYum');SND.whoosh();show('ladderRoll',0);
+ await tween(800,k=>tr($('ladder'),`translate(0,350) scale(1,${ease(k).toFixed(3)}) translate(0,-350)`));S.fed=1;
+ await say('leo','first');return true}
+async function climbUp(){leo.free=false;await walkC(leo,900);leo.dir=1;leo.anim=true;await tween(1400,k=>{leo.y=798-(798-336)*k});leo.anim=false;await tween(250,k=>{leo.op=1-k})}
+async function climbDown(){await tween(250,k=>{leo.op=k});leo.anim=true;await tween(1100,k=>{leo.y=336+(798-336)*k});leo.anim=false;leo.y=798;leo.free=true}
+async function leavesUse(it){if(it!=='rake'||S.raked)return false;delItem('rake');show('mayaRake',1);
+ for(let i=0;i<3;i++){await tween(280,k=>{maya.armUp=-45*Math.sin(Math.PI*k)});SND.rustle();burst(1065,790,12)}
+ show('mayaRake',0);maya.armUp=0;
+ await tween(500,k=>tr($('pileIn'),`translate(1070,800) scale(${(1+.25*k).toFixed(3)},${(1-.65*k).toFixed(3)}) translate(-1070,-800)`));
+ S.raked=1;sync();SND.sparkle();await say('maya','raked');return true}
+async function shedF(){if(S.open)return endYard();
+ const ok=await openLock();
+ if(ok){S.open=1;save();SND.ok();await tween(900,k=>doorOpen(ease(k)));await wait(300);await say('leo','calls');await endYard()}}
+async function shedUse(it){if(it==='drawing'){await openDrawing(true);return true}return false}
+async function endYard(){leo.free=false;await Promise.all([walkC(maya,1480),walkC(leo,1518)]);maya.dir=1;leo.dir=1;await say('maya','hand');
+ await Promise.all([tween(900,k=>{maya.op=1-k;maya.y=812-k*40}),tween(900,k=>{leo.op=1-k;leo.y=798-k*40})]);
+ $('fade').style.opacity=1;SND.end();await wait(1700);
+ S.scene='woods';if(!S.inv.includes('lantern0')&&!S.inv.includes('lantern'))S.inv.push('lantern0');S.inv=S.inv.filter(x=>x!=='drawing');
+ place(180,95);sync();save();await wait(300);$('fade').style.opacity=0;await wait(900);await woodsIntro()}
+
+/* --- лес --- */
+async function woodsIntro(){busy=true;await tween(1200,k=>$('w_ring').setAttribute('opacity',(Math.sin(Math.PI*k)).toFixed(2)));
+ await say('leo','w1');await say('maya','w2');SND.hoot();await say('owl','owl0',3200);await say('leo','owlTalks');S.wIntro=1;save();busy=false}
+async function owlF(){SND.hoot();tr($('w_owl'),'translate(170,396)');setTimeout(()=>tr($('w_owl'),'translate(170,400)'),200);
+ await say('owl',!S.whistle?'owlA':!S.bridge?'owlB':!S.lit?'owlC':'owlD',3000)}
+async function stumpF(){if(S.whistle){await say('leo','nothing');return}
+ maya.armUp=-80;await wait(400);await say('maya','noHand');maya.armUp=0;await walkC(maya,490);maya.dir=-1;
+ leo.free=false;await say('leo','meSmall');await walkC(leo,395);leo.dir=-1;leo.armUp=-85;SND.rustle();await wait(900);
+ S.whistle=1;show('w_glint',0);leo.armUp=0;addItem('whistle');await say('leo','whistle');leo.free=true}
+async function snailF(){SND.squeak();await tween(500,k=>tr($('w_snail'),`translate(600,662) scale(${(1-.25*Math.sin(Math.PI*k)).toFixed(3)})`));await say('leo','snail')}
+async function streamUse(it){if(it!=='whistle'||S.bridge)return false;maya.armUp=-130;SND.flute();await wait(1400);maya.armUp=0;
+ for(let i=0;i<3;i++){SND.splash();await tween(700,k=>turtleAt(i,ease(k)))}
+ S.bridge=1;delItem('whistle');sync();SND.voice('turtle',12);await say('turtle','turtle');await say('leo','bridge');return true}
+async function mushF(){if(S.lit){await say('maya','ffThx');return}
+ const ok=await openSimon();if(!ok)return;
+ S.lit=1;SND.sparkle();const dots=[];for(let i=0;i<10;i++){const g=el('g',{},$('fx'));el('circle',{r:12,fill:'url(#gFly)'},g);el('circle',{r:2.5,fill:'#fffbd0'},g);dots.push({g,x:1190+rnd(-90,90),y:780+rnd(-20,10),ph:rnd(0,6)})}
+ const hx=maya.x+maya.dir*30,hy=maya.y-110;
+ await tween(1800,k=>dots.forEach(d=>{const e=ease(k),x=d.x+(hx-d.x)*e+Math.sin(k*10+d.ph)*40*(1-k),y=d.y+(hy-d.y)*e-Math.sin(Math.PI*k)*120;tr(d.g,`translate(${x.toFixed(1)},${y.toFixed(1)})`)}));
+ dots.forEach(d=>d.g.remove());S.inv=S.inv.map(x=>x==='lantern0'?'lantern':x);SND.pick();renderInv('lantern');save();await say('maya','lit')}
+async function gateF(){if(S.gate)return endWoods();
+ if(!S.lit){await say('maya','dark');return}
+ await say('maya','runes');const ok=await openRunes();if(!ok)return;
+ S.gate=1;save();SND.ok();await tween(1200,k=>gateOpen(ease(k)));await say('leo','opens');await endWoods()}
+async function endWoods(){leo.free=false;await Promise.all([walkC(maya,1450),walkC(leo,1480)]);maya.dir=1;leo.dir=1;await say('maya','hand');
+ await Promise.all([tween(900,k=>{maya.op=1-k;maya.y=812-k*40}),tween(900,k=>{leo.op=1-k;leo.y=798-k*40})]);
+ $('fade').style.opacity=1;SND.end();await wait(1700);S.done=1;save();playing=false;showEnd(2)}
+function showEnd(n){$('eT').textContent=L.end(n);$('end').classList.add('on')}
+
+/* ---------- крупные планы ---------- */
+const cu=$('cu'),cuS=$('cuSvg');let cuDone=null;
+function closeCu(v){cu.classList.remove('on');cuS.innerHTML='';const f=cuDone;cuDone=null;if(f)f(v)}
+$('cuX').addEventListener('pointerdown',e=>{e.stopPropagation();closeCu(false)});
+function openDrawing(viewOnly){return new Promise(res=>{cuDone=res;cuS.setAttribute('viewBox','0 0 440 440');
+ const rot=viewOnly?[0,0,0,0]:[0,0,0,0].map(()=>90*(1+Math.floor(Math.random()*3)));
+ let h='<rect x="8" y="8" width="424" height="424" rx="10" fill="#d9cfb4"/>';
+ for(let k=0;k<4;k++){const i=k%2,j=k>>1,x=20+i*200,y=20+j*200;
+  h+=`<g class="tile" style="transform-origin:${x+100}px ${y+100}px;transform:rotate(${rot[k]}deg)"><svg x="${x}" y="${y}" width="200" height="200" viewBox="${i*200} ${j*200} 200 200"><use href="#drawArt"/></svg><rect class="tb" x="${x}" y="${y}" width="200" height="200" fill="transparent" stroke="${viewOnly?'none':'#b9ad90'}" stroke-width="2"/></g>`}
+ cuS.innerHTML=h;cu.classList.add('on');if(viewOnly)return;
+ const tiles=[...cuS.querySelectorAll('.tile')];let done=false;
+ tiles.forEach((t,k)=>t.addEventListener('pointerdown',e=>{e.stopPropagation();if(done)return;rot[k]+=90;t.style.transform=`rotate(${rot[k]}deg)`;SND.click();haptic();
+  if(rot.every(r=>r%360===0)){done=true;setTimeout(()=>{cuS.querySelectorAll('.tb').forEach(r=>r.setAttribute('stroke','none'));SND.ok();haptic('heavy');setTimeout(()=>closeCu(true),1700)},300)}}))})}
+function openLock(){return new Promise(res=>{cuDone=res;const port=innerHeight>innerWidth*1.1;cuS.setAttribute('viewBox',port?'0 0 420 880':'0 0 860 520');
+ const dial=[0,0,0];let opened=false;
+ let h='<path id="shackle" d="M110,175 V105 A100,100 0 0 1 310,105 V175" fill="none" stroke="#a7adb8" stroke-width="34" stroke-linecap="round"/>'+
+  '<rect x="40" y="160" width="340" height="300" rx="42" fill="#d7a842" stroke="#93701f" stroke-width="7"/><rect x="62" y="182" width="296" height="256" rx="30" fill="none" stroke="#f1cf72" stroke-width="4" opacity=".7"/>';
+ [120,210,300].forEach((c,i)=>{h+=`<polygon points="${c-28},250 ${c+28},250 ${c},214" fill="#7a5815"/><rect x="${c-40}" y="258" width="80" height="112" rx="14" fill="#fff8e8" stroke="#7a5815" stroke-width="4"/>`+
+  `<use id="dl${i}" href="#ic-${SYMS[0]}" x="${c-30}" y="284" width="60" height="60"/><polygon points="${c-28},378 ${c+28},378 ${c},414" fill="#7a5815"/>`+
+  `<rect data-d="${i}" data-s="-1" x="${c-44}" y="196" width="88" height="60" fill="transparent"/><rect data-d="${i}" data-s="1" x="${c-44}" y="258" width="88" height="164" fill="transparent"/>`});
+ const dx=port?50:450,dy=port?500:90,sc=port?.8:.9;
+ h+=`<g transform="translate(${dx},${dy}) rotate(${port?-2:3}) scale(${sc})">`+(S.drawing?'<rect x="-8" y="-8" width="416" height="416" fill="#d9cfb4"/><use href="#drawArt"/>':'<rect width="400" height="400" fill="#efe6cf" fill-opacity=".15" stroke="#fff" stroke-opacity=".5" stroke-dasharray="10 8" stroke-width="3"/><use href="#ic-q" x="140" y="140" width="120" height="120" opacity=".6"/>')+'</g>';
+ cuS.innerHTML=h;cu.classList.add('on');
+ cuS.querySelectorAll('[data-d]').forEach(r=>r.addEventListener('pointerdown',e=>{e.stopPropagation();if(opened)return;const i=+r.getAttribute('data-d'),s=+r.getAttribute('data-s');
+  dial[i]=(dial[i]+s+SYMS.length)%SYMS.length;$('dl'+i).setAttribute('href','#ic-'+SYMS[dial[i]]);SND.click();haptic();
+  if(dial.every((d,k)=>SYMS[d]===S.code[k])){opened=true;SND.unlock();haptic('heavy');tween(400,k=>tr($('shackle'),`translate(0,${(-40*ease(k)).toFixed(1)})`)).then(()=>wait(700)).then(()=>closeCu(true))}}))})}
+/* грибы-нотки: повтори мелодию (память) */
+function openSimon(){return new Promise(res=>{cuDone=res;cuS.setAttribute('viewBox','0 0 440 470');
+ const C=['#ff5a7a','#5ab8ff','#6be08a','#ffd84d'];
+ let h='<rect width="440" height="470" rx="22" fill="#0d2230"/>';
+ for(let r=0;r<3;r++)h+=`<circle id="sd${r}" cx="${170+r*50}" cy="32" r="11" fill="#33505f"/>`;
+ for(let k=0;k<4;k++){const cx=120+(k%2)*200,cy=150+(k>>1)*200;
+  h+=`<g data-m="${k}"><circle id="sg${k}" cx="${cx}" cy="${cy-20}" r="92" fill="${C[k]}" opacity=".1"/><rect x="${cx-18}" y="${cy-10}" width="36" height="78" rx="12" fill="#efe6d8"/>`+
+   `<path id="sc${k}" d="M${cx-80},${cy} Q${cx},${cy-125} ${cx+80},${cy} Q${cx},${cy+16} ${cx-80},${cy}Z" fill="${C[k]}" opacity=".5"/>`+
+   `<circle cx="${cx-30}" cy="${cy-34}" r="9" fill="#fff" opacity=".6"/><circle cx="${cx+26}" cy="${cy-44}" r="7" fill="#fff" opacity=".6"/>`+
+   `<rect x="${cx-96}" y="${cy-110}" width="192" height="190" fill="transparent"/></g>`}
+ cuS.innerHTML=h;cu.classList.add('on');
+ const seq=[0,0,0,0,0].map(()=>Math.random()*4|0);let round=0,pos=0,lock=true;
+ const lightM=(k,ms)=>{const c=$('sc'+k),g=$('sg'+k);if(!c)return;c.setAttribute('opacity',1);g.setAttribute('opacity',.5);tone(MF[k],ms/1000,'triangle',.16);
+  setTimeout(()=>{if($('sc'+k)){c.setAttribute('opacity',.5);g.setAttribute('opacity',.1)}},ms)};
+ const play=async()=>{lock=true;await wait(800);for(let i=0;i<3+round;i++){if(!cu.classList.contains('on'))return;lightM(seq[i],430);await wait(620)}lock=false;pos=0};
+ cuS.querySelectorAll('[data-m]').forEach(g=>g.addEventListener('pointerdown',e=>{e.stopPropagation();if(lock)return;const k=+g.getAttribute('data-m');lightM(k,260);haptic();
+  if(k===seq[pos]){pos++;if(pos===3+round){$('sd'+round).setAttribute('fill','#ffd84d');round++;lock=true;if(round===3){setTimeout(()=>{SND.ok();setTimeout(()=>closeCu(true),900)},400)}else play()}}
+  else{lock=true;SND.fail();haptic('heavy');play()}}));
+ play()})}
+/* руны: зажги все (нажатие переключает руну и соседей) */
+function openRunes(){return new Promise(res=>{cuDone=res;cuS.setAttribute('viewBox','0 0 440 520');
+ const press=(a,i)=>{const r=i/3|0,c=i%3;[[0,0],[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr,dc])=>{const rr=r+dr,cc=c+dc;if(rr>=0&&rr<3&&cc>=0&&cc<3)a[rr*3+cc]^=1})};
+ let st;do{st=Array(9).fill(1);[0,1,2,3,4,5,6,7,8].sort(()=>Math.random()-.5).slice(0,3+(Math.random()*2|0)).forEach(i=>press(st,i))}while(st.every(v=>v));
+ const init=st.slice();let done=false;
+ const RUNE=['M-20,-20 L20,20 M20,-20 L-20,20','M0,-24 L22,18 H-22Z','M-20,0 A20,20 0 1 1 20,0 A10,10 0 1 1 0,0','M-22,-14 H22 M-22,14 H22 M0,-24 V24','M-18,-22 H18 L-18,22 H18','M0,-24 V24 M-18,-6 L0,-24 L18,-6','M-22,0 Q0,-30 22,0 Q0,30 -22,0Z','M-20,-20 H20 V20 H-20Z M0,-20 V20','M-16,-24 L16,24 M16,-24 L-16,24 M-24,0 H24'];
+ let h='<rect width="440" height="520" rx="22" fill="#2a323c"/>';
+ for(let i=0;i<9;i++){const x=90+(i%3)*130,y=90+(i/3|0)*130;
+  h+=`<g data-r="${i}"><rect x="${x-58}" y="${y-58}" width="116" height="116" rx="18" fill="#56606c" stroke="#3a424c" stroke-width="5"/><circle id="rg${i}" cx="${x}" cy="${y}" r="50" fill="#7ff0e0" opacity="0"/><path id="rr${i}" d="${RUNE[i]}" transform="translate(${x},${y})" fill="none" stroke="#2a323c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g>`}
+ h+='<g id="rReset"><circle cx="220" cy="470" r="30" fill="#7f78c9"/><text x="220" y="482" text-anchor="middle" font-size="34" fill="#fff" font-family="Arial,sans-serif">↺</text></g>';
+ cuS.innerHTML=h;cu.classList.add('on');
+ const render=()=>{for(let i=0;i<9;i++){$('rg'+i).setAttribute('opacity',st[i]?.55:0);$('rr'+i).setAttribute('stroke',st[i]?'#f0fffc':'#2a323c')}};render();
+ cuS.querySelectorAll('[data-r]').forEach(g=>g.addEventListener('pointerdown',e=>{e.stopPropagation();if(done)return;press(st,+g.getAttribute('data-r'));render();SND.click();haptic();
+  if(st.every(v=>v)){done=true;setTimeout(()=>{SND.ok();haptic('heavy');setTimeout(()=>closeCu(true),900)},300)}}));
+ $('rReset').addEventListener('pointerdown',e=>{e.stopPropagation();if(done)return;st=init.slice();render();SND.whoosh()})})}
+
+/* ---------- подсказка ---------- */
+function nextGoal(){const has=x=>S.inv.includes(x);
+ if(inWoods()){if(!S.whistle)return['h_stump','w_stump'];if(!S.bridge)return['h_stream','w_stream'];if(!S.lit)return['h_mush','w_mush'];return['h_gate','w_gate']}
+ if(!S.crowGone){if(has('cap'))return['h_crow','mailbox'];if(S.raked)return['h_cap','cap'];if(S.rakeTaken)return['h_leaves','leaves'];return['h_rake','rake']}
+ if(!S.mailOpen)return['h_mail','mailbox'];
+ if(!S.fed)return['h_racc','tree'];
+ if(!S.drawing)return['h_climb','tree'];
+ if(!S.open)return['h_lock','shedDoor'];
+ return['h_go','shedDoor']}
+$('bHint').addEventListener('pointerdown',e=>{e.stopPropagation();ac();if(busy||!playing)return;const[k,hs]=nextGoal();say('maya',k,2600);
+ const r=document.querySelector(`[data-hs="${hs}"]`);if(r){r.classList.remove('flash');requestAnimationFrame(()=>r.classList.add('flash'));setTimeout(()=>r.classList.remove('flash'),2200)}
+ camOv=FX[hs];setTimeout(()=>{camOv=null},1600)});
+const sndIcon=()=>{$('bSnd').textContent=muted?'🔇':'🔊'};sndIcon();
+$('bSnd').addEventListener('pointerdown',e=>{e.stopPropagation();muted=!muted;try{localStorage.setItem('lh_mute',muted?'1':'0')}catch(x){}if(ac())M.gain.value=muted?0:1;sndIcon()});
+function toast(t,ms){const e=$('toast');e.textContent=t;e.style.opacity=1;setTimeout(()=>{e.style.opacity=0},ms||5000)}
+
+/* ---------- ввод ---------- */
+function toWorld(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}
+svg.addEventListener('pointerdown',e=>{ac();if(busy||!playing)return;const h=e.target.closest&&e.target.closest('[data-hs]');
+ if(h){act(h.getAttribute('data-hs'));return}
+ const p=toWorld(e);walkC(maya,p.x)});
+
+/* ---------- вступление и меню ---------- */
+async function intro(){busy=true;await wait(500);await say('leo','intro1');camOv=1420;await wait(1800);
+ camOv=null;await wait(900);await say('maya','intro2');S.intro=1;save();busy=false;toast(L.hint,7000)}
+$('tSub').textContent=L.sub;$('bPlay').textContent=S.intro?L.cont:L.play;$('bNew').textContent=L.neu;$('bNew').style.display=S.intro?'':'none';
+$('eS').textContent=L.soon;$('bAgain').textContent=L.again;
+$('bPlay').addEventListener('click',()=>{ac();startMusic();$('title').classList.remove('on');playing=true;
+ if(!S.intro)intro();else if(inWoods()&&!S.wIntro)woodsIntro()});
+const restart=()=>{try{localStorage.removeItem(KEY)}catch(e){}location.reload()};
+$('bNew').addEventListener('click',restart);$('bAgain').addEventListener('click',restart);
+
+/* ---------- запуск ---------- */
+build();if(inWoods())place(180,95);sync();
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
+ upC(maya,dt,now);followLeo();upC(leo,dt,now);view(dt);ambient(dt,now);bubs.forEach(posB);requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
